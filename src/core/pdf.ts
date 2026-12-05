@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions, Util, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib'
+import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { normalizeRotation, pageSize, rotatedPoint } from './coordinates'
 import { embeddedFont } from './embeddedFonts'
 import { isPermanent, isText, uid, type Item, type Page, type Sheet } from './model'
@@ -209,33 +209,6 @@ export async function exportPdf(sources: Sources, options: ExportOptions) {
   signal?.throwIfAborted()
   if (!sanitized) stripAutomaticActions(out)
   return out.save({ updateFieldAppearances: false })
-}
-
-export async function samplePdf(count = 3) {
-  const doc = await PDFDocument.create()
-  const heading = await doc.embedFont(StandardFonts.HelveticaBold)
-  const regular = await doc.embedFont(StandardFonts.Helvetica)
-  for (let index = 0; index < count; index++) {
-    const page = doc.addPage([595.28, 841.89])
-    const text = (value: string, y: number, size = 12, strong = false) => page.drawText(value, { x: 58, y, size, font: strong ? heading : regular, color: rgb(.12, .17, .25) })
-    page.drawRectangle({ x: 58, y: 720, width: 480, height: 1, color: rgb(.15, .35, .75) })
-    text('SAMPLE  /  EDITING PRACTICE', 779, 10, true)
-    text(['Memorandum of Understanding', 'Scope of Work', 'Authorization & Signatures'][index % 3], 742, 23, true)
-    text('Project: Community Learning Initiative', 689, 12, true)
-    text('Agreement reference: DEMO-2026-001', 657)
-    text('Institution: Northbridge Learning Institute', 631)
-    text('Company: Meridian Partners', 605)
-    text('Agreement value: INR 125,000', 579)
-    text('Confidential reference: STUDIO-DEMO-42', 553)
-    text('1. Purpose', 492, 15, true)
-    text('This sample document demonstrates editing, signing and review tools.', 468)
-    text('2. Authorized representative', 408, 15, true)
-    text('Name: __________________________________', 377)
-    text('Designation: ____________________________', 349)
-    text('Date: ___________________________________', 321)
-    text(`Generated practice document  |  Page ${index + 1} of ${count}`, 55, 10)
-  }
-  return doc.save()
 }
 
 export const sheetHasRedaction = (sheet: Sheet) => sheet.pages.some(p => p.items.some(isPermanent))

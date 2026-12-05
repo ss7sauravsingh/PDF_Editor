@@ -59,7 +59,7 @@ function validPage(page: unknown): page is Page {
 export async function readProject(file: File) {
   if (file.size > projectLimit) throw new Error('This project exceeds the 450 MB browser limit.')
   const data: unknown = JSON.parse(await file.text())
-  if (!isObject(data) || data.type !== 'mou-studio-project' || data.version !== 1 || typeof data.name !== 'string' || !str(data.name, 500) || !isObject(data.sheet) || !Array.isArray(data.sources) || data.sources.length > 500 || !Array.isArray(data.assets) || data.assets.length > 300 || !data.assets.every(validAsset)) throw new Error('This is not a supported MoU Studio project.')
+  if (!isObject(data) || data.type !== 'mou-studio-project' || data.version !== 1 || typeof data.name !== 'string' || !str(data.name, 500) || !isObject(data.sheet) || !Array.isArray(data.sources) || data.sources.length > 500 || !Array.isArray(data.assets) || data.assets.length > 300 || !data.assets.every(validAsset)) throw new Error('This is not a supported PDF Editor project.')
   const { pages, audit } = data.sheet
   if (!Array.isArray(pages) || !pages.length || pages.length > 3000 || !pages.every(validPage) || !unique(pages) || !Array.isArray(audit) || audit.length > 500 || !audit.every(a => isObject(a) && str(a.id) && str(a.label, 500) && isBool(a.done))) throw new Error('The project contains invalid page or audit data.')
   const sources: Sources = Object.create(null)
@@ -111,5 +111,5 @@ export const saveDevice = (data: Saved) => device(store => store.put(data, 'loca
 export const eraseDevice = () => new Promise<void>((resolve, reject) => {
   const request = indexedDB.deleteDatabase('mou-studio')
   request.onsuccess = () => resolve(); request.onerror = () => reject(request.error)
-  request.onblocked = () => reject(new Error('Close other MoU Studio tabs and try again.'))
+  request.onblocked = () => reject(new Error('Close other PDF Editor tabs and try again.'))
 })

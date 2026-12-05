@@ -1,7 +1,7 @@
 export type Point = { x: number; y: number }
 export type Box = Point & { w: number; h: number }
 export type Kind = 'text' | 'signature' | 'stamp' | 'image' | 'whiteout' | 'redact' | 'highlight' | 'draw' | 'rectangle' | 'line' | 'check' | 'cross' | 'date' | 'note'
-export type Tool = Kind | 'select' | 'hand' | 'replace'
+export type Tool = Exclude<Kind, 'redact' | 'stamp'> | 'select' | 'hand' | 'replace'
 export type Item = Box & {
   id: string; kind: Kind; angle: number; opacity: number; color: string; background?: string;
   text?: string; original?: string; permanent?: boolean; src?: string; font?: string; size?: number;
@@ -14,13 +14,9 @@ export type Audit = { id: string; label: string; done: boolean }
 export type Sheet = { pages: Page[]; audit: Audit[] }
 export type Asset = { id: string; kind: 'signature' | 'stamp' | 'image'; label: string; name: string; designation: string; src: string; w: number; h: number; opacity: number }
 export type Preset = { id: string; name: string; items: Item[] }
-export type Profile = { id: string; name: string; fields: { id: string; label: string; value: string }[] }
 
 export const uid = () => crypto.randomUUID()
-export const auditLabels = ['Correct institution name', 'Correct company name', 'Correct agreement value', 'Correct GST and tax details', 'Correct payment terms', 'Correct campaign duration', 'Deliverables verified', 'Scope of work verified', 'Commercial terms verified', 'Jurisdiction verified', 'Authorized signatory verified', 'Signature available', 'Company stamp available', 'All required pages reviewed', 'Final document ready for approval']
-export const fieldLabels = ['Authorized person name', 'Designation', 'Company name', 'Company address', 'Email address', 'Mobile number', 'Agreement date', 'Place', 'Witness name', 'GST number', 'PAN number']
-export const newSheet = (pages: Page[]): Sheet => ({ pages, audit: auditLabels.map(label => ({ id: uid(), label, done: false })) })
-export const newProfile = (name: string): Profile => ({ id: uid(), name, fields: fieldLabels.map(label => ({ id: uid(), label, value: '' })) })
+export const newSheet = (pages: Page[]): Sheet => ({ pages, audit: [] })
 export const isText = (item: Item) => ['text', 'date', 'note'].includes(item.kind)
 export const isPermanent = (item: Item) => item.kind === 'redact' || Boolean(item.permanent)
 export const fonts = ['Arial', 'Times New Roman', 'Calibri', 'Helvetica', 'Courier New', 'Roboto', 'Inter', 'Noto Sans', 'Noto Serif']
@@ -33,7 +29,9 @@ export function itemAt(kind: Kind, at: Point, patch: Partial<Item> = {}): Item {
   }
 }
 
-export function dateText(date = new Date(), format = 'DD/MM/YYYY') {
+export const dateFormats = ['DD/MM/YYYY', 'DD-MM-YYYY', 'DD MMM YYYY', 'DD Month YYYY', 'YYYY-MM-DD']
+
+export function dateText(date = new Date(), format = dateFormats[0]) {
   const dd = String(date.getDate()).padStart(2, '0')
   const mm = String(date.getMonth() + 1).padStart(2, '0')
   const yyyy = String(date.getFullYear())

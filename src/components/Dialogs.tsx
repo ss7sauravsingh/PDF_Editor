@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDownToLine, Crop, FileText, ImagePlus, PenLine, RotateCcw, ShieldAlert, Signature, Stamp, Trash2, Upload, WandSparkles, X } from 'lucide-react'
-import { bounds, dateText, fonts, isPermanent, itemAt, parsePages, uid, type Asset, type Box, type Item, type Page, type Preset } from '../core/model'
+import { ArrowDownToLine, Crop, FileText, ImagePlus, PenLine, RotateCcw, ShieldAlert, Signature, Trash2, Upload, WandSparkles, X } from 'lucide-react'
+import { bounds, dateFormats, dateText, fonts, isPermanent, itemAt, parsePages, uid, type Asset, type Box, type Item, type Page, type Preset } from '../core/model'
 import { fromView, pageSize, rotatedPoint, toView } from '../core/coordinates'
 import { download, validPreset } from '../core/files'
 import { makeCanvas, processImage, readImage } from '../core/paint'
@@ -27,6 +27,7 @@ export function TextDialog({ item, close, save }: { item: Item; close: () => voi
     <form className="dialog-form" onSubmit={e => { e.preventDefault(); if (draft.text?.trim() || replace) save(draft) }}>
       {replace && <><div className="original-text"><strong>Original text</strong><span>{item.original || 'Manually selected area'}</span><small>Area {Math.round(item.w)} × {Math.round(item.h)} pt at {Math.round(item.x)}, {Math.round(item.y)} pt</small></div>
       {field('Replacement mode', <select value={draft.permanent ? 'permanent' : 'visual'} onChange={e => patch({ permanent: e.target.value === 'permanent' })}><option value="visual">Visual replacement</option><option value="permanent">Permanent replacement</option></select>)}<p className="warning compact">{draft.permanent ? 'Permanent replacement requires sanitized export.' : 'The original text may remain searchable or extractable after visual replacement.'}</p></>}
+      {item.kind === 'date' && field('Insert today’s date', <select value="" onChange={e => patch({ text: dateText(new Date(), e.target.value) })}><option value="" disabled>Choose a date format</option>{dateFormats.map(format => <option key={format}>{format}</option>)}</select>)}
       {field(replace ? 'Replacement text' : 'Text', <textarea autoFocus value={draft.text ?? ''} rows={4} maxLength={50000} onChange={e => patch({ text: e.target.value })} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') e.currentTarget.form?.requestSubmit() }} placeholder="Type here…" />)}
       <div className="two-col">{field('Font', <select value={draft.font ?? 'Arial'} onChange={e => patch({ font: e.target.value })}>{fonts.map(f => <option key={f}>{f}</option>)}</select>)}<NumberField name="Font size (pt)" value={draft.size ?? 16} min={4} max={400} change={size => patch({ size })} />{field('Text color', <input type="color" value={draft.color} onChange={e => patch({ color: e.target.value })} />)}{replace && field('Cover color', <input type="color" value={draft.background ?? '#ffffff'} onChange={e => patch({ background: e.target.value })} />)}</div>
       <div className="dialog-footer"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={!draft.text?.trim() && !replace}>Save text</button></div>
@@ -44,8 +45,9 @@ function DrawSignature({ onSave }: { onSave: (src: string) => void }) {
   return <div className="draw-area"><canvas aria-label="Draw a signature" ref={canvas} width={900} height={280} onPointerDown={e => { const ctx = e.currentTarget.getContext('2d')!; e.currentTarget.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...coordinates(e)); ctx.strokeStyle = '#142743'; ctx.lineWidth = 5; ctx.lineCap = 'round'; down.current = true }} onPointerMove={e => { if (!down.current) return; const ctx = e.currentTarget.getContext('2d')!; ctx.lineTo(...coordinates(e)); ctx.stroke(); setInk(true) }} onPointerUp={() => { down.current = false }} onPointerCancel={() => { down.current = false }} /><div className="button-line justify"><button className="text-button" onClick={() => { canvas.current!.getContext('2d')!.clearRect(0, 0, 900, 280); setInk(false) }}><RotateCcw size={15} /> Clear</button><button className="primary" disabled={!ink} onClick={() => onSave(canvas.current!.toDataURL('image/png'))}>Use drawing</button></div></div>
 }
 
-export function AssetLibrary({ kind, assets, change, close, insert, canInsert, report }: { kind: Asset['kind']; assets: Asset[]; change: (assets: Asset[]) => void; close: () => void; insert: (asset: Asset) => void; canInsert: boolean; report: (e: unknown) => void }) {
+export function AssetLibrary({ initialKind, assets, change, close, insert, canInsert, report }: { initialKind: 'image' | 'signature'; assets: Asset[]; change: (assets: Asset[]) => void; close: () => void; insert: (asset: Asset) => void; canInsert: boolean; report: (e: unknown) => void }) {
   const input = useRef<HTMLInputElement>(null)
+  const [kind, setKind] = useState(initialKind)
   const [editing, setEditing] = useState<Asset>()
   const [drawing, setDrawing] = useState(false), [processing, setProcessing] = useState(false), [detail, setDetail] = useState(4096)
   async function upload(file?: File, src?: string) {
@@ -53,8 +55,8 @@ export function AssetLibrary({ kind, assets, change, close, insert, canInsert, r
     try {
       const image = src ? await processImage(src, { crop: true }) : file ? await readImage(file) : undefined
       if (!image) return
-      const w = editing?.w ?? (kind === 'stamp' ? 96 : 132)
-      setEditing({ id: editing?.id ?? uid(), kind, label: editing?.label ?? file?.name.replace(/\.[^.]+$/, '') ?? 'Drawn signature', name: editing?.name ?? '', designation: editing?.designation ?? '', src: image.src, w, h: w * image.h / image.w, opacity: editing?.opacity ?? 1 })
+      const w = editing?.w ?? 132
+      setEditing({ id: editing?.id ?? uid(), kind: editing?.kind ?? kind, label: editing?.label ?? file?.name.replace(/\.[^.]+$/, '') ?? 'Drawn signature', name: editing?.name ?? '', designation: editing?.designation ?? '', src: image.src, w, h: w * image.h / image.w, opacity: editing?.opacity ?? 1 })
       setDrawing(false)
     } catch (e) { report(e) } finally { setProcessing(false) }
   }
@@ -66,13 +68,16 @@ export function AssetLibrary({ kind, assets, change, close, insert, canInsert, r
       setEditing({ ...editing, src: image.src, h: editing.w * image.h / image.w })
     } catch (e) { report(e) } finally { setProcessing(false) }
   }
-  const title = kind === 'signature' ? 'Signature library' : kind === 'stamp' ? 'Stamp library' : 'Image library'
-  const Icon = kind === 'signature' ? Signature : kind === 'stamp' ? Stamp : ImagePlus
-  const choices = assets.filter(a => a.kind === kind)
+  const Icon = kind === 'signature' ? Signature : ImagePlus
+  const choices = assets.filter(a => kind === 'signature' ? a.kind === 'signature' : a.kind !== 'signature')
   function save() { if (editing?.label.trim()) { change([...assets.filter(a => a.id !== editing.id), editing]); setEditing(undefined) } }
-  return <Modal title={title} description={kind === 'signature' ? 'Only upload signatures you are authorized to apply. Signatures are placed as images.' : 'Images are stored in this session by default.'} wide close={close}>
+  return <Modal title="Image library" description="Upload and place images or signatures." wide close={close}>
     <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden onChange={e => { void upload(e.target.files?.[0]); e.currentTarget.value = '' }} />
-    <div className="button-line library-buttons"><button className="primary" disabled={processing} onClick={() => input.current?.click()}><Upload size={16} /> {editing ? 'Replace image' : `Upload ${kind}`}</button>{kind === 'signature' && <button className="secondary" onClick={() => setDrawing(v => !v)}><PenLine size={16} /> Draw signature</button>}</div>
+    <div className="dialog-form">
+      {field('Image type', <select value={kind} disabled={Boolean(editing) || drawing || processing} onChange={e => setKind(e.target.value === 'signature' ? 'signature' : 'image')}><option value="image">Image</option><option value="signature">Signature</option></select>)}
+      {kind === 'signature' && <p className="panel-copy">Only upload signatures you are authorized to apply. Signatures are placed as images.</p>}
+      <div className="button-line library-buttons"><button className="primary" disabled={processing} onClick={() => input.current?.click()}><Upload size={16} /> {editing ? 'Replace image' : `Upload ${kind}`}</button>{kind === 'signature' && <button className="secondary" disabled={processing} onClick={() => setDrawing(v => !v)}><PenLine size={16} /> Draw signature</button>}</div>
+    </div>
     {drawing && <DrawSignature onSave={src => void upload(undefined, src)} />}
     {editing ? <div className="asset-editor">
       <div className="asset-preview"><img src={editing.src} alt="Asset preview" style={{ opacity: editing.opacity }} /></div>
@@ -106,11 +111,11 @@ export function PresetLibrary({ presets, change, selection, assets, place, canPl
   }
   return <Modal title="Signing presets" description="Save reusable arrangements of signatures, stamps and signatory details." close={close} wide>
     <div className="button-line flex-wrap"><button className="secondary" onClick={() => input.current?.click()}><Upload size={15} /> Import JSON</button><button className="secondary" disabled={!presets.length} onClick={() => setWarning(v => !v)}><ArrowDownToLine size={15} /> Export JSON</button></div>
-    {warning && <div className="warning"><p>Preset files may contain sensitive signature and stamp images.</p><button className="secondary" onClick={() => { download('MoU-Studio-Presets.json', JSON.stringify({ type: 'mou-studio-presets', version: 1, presets }), 'application/json'); setWarning(false) }}>Export sensitive preset file</button></div>}
-    <input ref={input} type="file" accept=".json" hidden onChange={async e => { const file = e.target.files?.[0]; e.currentTarget.value = ''; if (!file) return; try { if (file.size > 90_000_000) throw new Error('The preset file is too large.'); const data = JSON.parse(await file.text()); if (data.type !== 'mou-studio-presets' || data.version !== 1 || !Array.isArray(data.presets) || data.presets.length > 100 || !data.presets.every(validPreset)) throw new Error('This is not a valid MoU Studio preset file.'); change([...presets, ...data.presets.map((p: Preset) => ({ ...p, id: uid() }))]) } catch (error) { report(error) } }} />
+    {warning && <div className="warning"><p>Preset files may contain sensitive signature and stamp images.</p><button className="secondary" onClick={() => { download('PDF-Editor-Presets.json', JSON.stringify({ type: 'mou-studio-presets', version: 1, presets }), 'application/json'); setWarning(false) }}>Export sensitive preset file</button></div>}
+    <input ref={input} type="file" accept=".json" hidden onChange={async e => { const file = e.target.files?.[0]; e.currentTarget.value = ''; if (!file) return; try { if (file.size > 90_000_000) throw new Error('The preset file is too large.'); const data = JSON.parse(await file.text()); if (data.type !== 'mou-studio-presets' || data.version !== 1 || !Array.isArray(data.presets) || data.presets.length > 100 || !data.presets.every(validPreset)) throw new Error('This is not a valid PDF Editor preset file.'); change([...presets, ...data.presets.map((p: Preset) => ({ ...p, id: uid() }))]) } catch (error) { report(error) } }} />
     <div className="asset-list">{presets.map(p => <div className="asset-row" key={p.id}><span className="asset-type"><PenLine size={20} /></span><div><strong>{p.name}</strong><small>{p.items.length} elements</small></div><IconButton icon={Trash2} label={`Delete ${p.name}`} click={() => change(presets.filter(x => x.id !== p.id))} />{canPlace && <button className="primary" onClick={() => place(p)}>Place</button>}</div>)}</div>
     <form className="dialog-form preset-form" onSubmit={e => { e.preventDefault(); if (name.trim()) create() }}><h3>Create preset</h3>{field('Preset name', <input required value={name} maxLength={160} onChange={e => setName(e.target.value)} />)}{selection.length > 0 && <label className="checkbox"><input type="checkbox" checked={fromSelection} onChange={e => setFromSelection(e.target.checked)} /> Use selected page elements</label>}
-      {!fromSelection && <div className="two-col">{field('Signature', <select value={signature} onChange={e => { setSignature(e.target.value); const asset = assets.find(a => a.id === e.target.value); if (asset) setFields(f => ({ ...f, person: f.person || asset.name, designation: f.designation || asset.designation })) }}><option value="">None</option>{assets.filter(a => a.kind === 'signature').map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</select>)}{field('Company stamp', <select value={stamp} onChange={e => setStamp(e.target.value)}><option value="">None</option>{assets.filter(a => a.kind === 'stamp').map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</select>)}{Object.entries(fields).map(([key, value]) => <div key={key}>{field(key === 'person' ? 'Authorized person' : key[0].toUpperCase() + key.slice(1), <input value={value} onChange={e => setFields({ ...fields, [key]: e.target.value })} />)}</div>)}</div>}
+      {!fromSelection && <div className="two-col">{field('Signature', <select value={signature} onChange={e => { setSignature(e.target.value); const asset = assets.find(a => a.id === e.target.value); if (asset) setFields(f => ({ ...f, person: f.person || asset.name, designation: f.designation || asset.designation })) }}><option value="">None</option>{assets.filter(a => a.kind === 'signature').map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</select>)}{field('Company stamp', <select value={stamp} onChange={e => setStamp(e.target.value)}><option value="">None</option>{assets.filter(a => a.kind !== 'signature').map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</select>)}{Object.entries(fields).map(([key, value]) => <div key={key}>{field(key === 'person' ? 'Authorized person' : key[0].toUpperCase() + key.slice(1), <input value={value} onChange={e => setFields({ ...fields, [key]: e.target.value })} />)}</div>)}</div>}
       <button className="primary" disabled={!name.trim()}>Save preset</button></form>
   </Modal>
 }
@@ -134,7 +139,7 @@ export function ExportDialog({ name, pages, initial, signed, close, run, progres
       {sanitized && <><div className="warning"><ShieldAlert size={18} /><span>{redactions ? 'Marked redactions require sanitized export. ' : ''}Pages are rebuilt as images. Searchable text, links, forms and digital signatures will be lost. File size may increase.</span></div><div className="two-col">{field('Resolution', <select value={dpi} onChange={e => setDpi(Number(e.target.value))}>{[150, 200, 300].map(v => <option key={v} value={v}>{v} DPI</option>)}</select>)}{field('Image quality', <select value={quality} onChange={e => setQuality(Number(e.target.value))}><option value={1}>Lossless PNG</option><option value={.92}>High (JPEG)</option><option value={.75}>Smaller (JPEG)</option></select>)}</div><label className="checkbox"><input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} /> I confirm sanitized export</label></>}
       {signed && <label className="checkbox warning"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} /> I have approval to export this signed agreement. Its original digital signature will be invalidated or removed.</label>}
       <label className="checkbox"><input type="checkbox" checked={review} onChange={e => setReview(e.target.checked)} /> Include review annotations</label>
-      {progress && <div className="audit-progress"><span>Exporting {progress[0]} of {progress[1]} pages</span><progress value={progress[0]} max={progress[1]} /></div>}
+      {progress && <div className="export-progress"><span>Exporting {progress[0]} of {progress[1]} pages</span><progress value={progress[0]} max={progress[1]} /></div>}
       <div className="dialog-footer"><button className="secondary" type="button" onClick={progress ? cancel : close}>Cancel</button><button className="primary" disabled={Boolean(progress || error || !filename.trim() || (sanitized && !confirm) || (signed && !approved))}><ArrowDownToLine size={16} /> Download PDF</button></div>
     </form>
   </Modal>

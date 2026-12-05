@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Check, RotateCw } from 'lucide-react'
 import { bounds, itemAt, type Box, type Item, type Page, type Point, type Tool } from '../core/model'
 import { fromView, pageSize, rotatedPoint, toView } from '../core/coordinates'
@@ -53,12 +53,12 @@ type Props = {
   grid: boolean; search?: TextHit; placement: boolean; activate: () => void; select: (ids: string[]) => void;
   place: (page: Page, point: Point, box?: Box, points?: Point[], hit?: TextHit, sampled?: string) => void;
   update: (page: Page, items: Item[]) => void; textEdit: (page: Page, item: Item) => void;
-  dropField: (page: Page, point: Point, value: string) => void; sample: boolean; onMenu: (event: React.MouseEvent, item: Item) => void;
+  sample: boolean; onMenu: (event: React.MouseEvent, item: Item) => void;
 }
 
 type Selection = { box: Box; angle: number }
 const selectionBox = (items: Item[]): Selection | undefined => items.length === 1 ? { box: items[0], angle: items[0].angle } : items.length ? { box: bounds(items), angle: 0 } : undefined
-const drawing = (tool: Tool) => ['whiteout', 'redact', 'highlight', 'draw', 'rectangle', 'line', 'replace'].includes(tool)
+const drawing = (tool: Tool) => ['whiteout', 'highlight', 'draw', 'rectangle', 'line', 'replace'].includes(tool)
 const gestureBox = (points: Point[]) => bounds(points.map(p => ({ ...p, w: 0, h: 0 })))
 
 export function PageView(props: Props) {
@@ -193,14 +193,10 @@ export function PageView(props: Props) {
     setDraft([]); setShape(undefined)
   }
 
-  function drop(event: DragEvent) {
-    const content = event.dataTransfer.getData('application/x-mou-field')
-    if (content) { event.preventDefault(); event.stopPropagation(); props.dropField(page, point(event, true), content) }
-  }
   const origin = toView({ x: 0, y: 0 }, page.w, page.h, page.rotation)
   const objectStyle = (i: Box, angle = 0): CSSProperties => ({ left: i.x, top: i.y, width: i.w, height: i.h, transform: `rotate(${angle}deg)` })
-  return <div className="page-wrap" data-page-id={page.id}>
-    <div className={`page-frame ${placement ? 'placing' : `tool-${tool}`} ${props.sample ? 'placing' : ''}`} ref={frame} style={{ width: baseSize.w * scale, height: baseSize.h * scale }} onPointerDown={begin as (event: PointerEvent<HTMLDivElement>) => void} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { gesture.current = null; setDraft([]); setShape(undefined) }} onDragOver={e => { if (e.dataTransfer.types.includes('application/x-mou-field')) e.preventDefault() }} onDrop={drop}>
+  return <div className="page-wrap" data-page-id={page.id} aria-current={active ? 'page' : undefined}>
+    <div className={`page-frame ${placement ? 'placing' : `tool-${tool}`} ${props.sample ? 'placing' : ''}`} ref={frame} style={{ width: baseSize.w * scale, height: baseSize.h * scale }} onPointerDown={begin as (event: PointerEvent<HTMLDivElement>) => void} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { gesture.current = null; setDraft([]); setShape(undefined) }}>
       <PdfCanvas page={page} scale={scale} sources={sources} visible={visible} />
       <div className="page-plane" style={{ width: page.w, height: page.h, transform: `translate(${origin.x * scale}px, ${origin.y * scale}px) rotate(${page.rotation}deg) scale(${scale})` }}>
         {props.grid && <div className="page-grid" />}
