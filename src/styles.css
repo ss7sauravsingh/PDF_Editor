@@ -18,3 +18,19 @@ input:not([type=checkbox],[type=color]),textarea,select{border:1px solid var(--l
 @media(max-width:600px){.editor-layout,.editor-layout.left-collapsed,.editor-layout.right-collapsed,.editor-layout.left-collapsed.right-collapsed{grid-template-columns:38px minmax(0,1fr) 38px}.app-shell .editor-layout.empty-layout{grid-template-columns:minmax(0,1fr)}.empty-layout>.left-panel,.empty-layout>.right-panel{display:none}.sidebar-title{padding:0;justify-content:center}.sidebar-title>span,.sidebar-title>.button-line>button:not(:last-child),.sidebar-help,.empty-props,.empty-pages{display:none}.right-panel .panel-body,.left-panel .pages-content{position:absolute;z-index:7;top:46px;max-height:calc(100% - 46px);background:var(--surface);box-shadow:0 10px 32px #14264830;border:1px solid var(--line);border-radius:9px}.right-panel .panel-body{right:4px;width:min(220px,calc(100vw - 50px))}.left-panel .pages-content{left:4px;width:160px;overflow:hidden}.left-panel .page-actions{padding:4px}.welcome{width:min(100%,440px);padding-inline:18px}.header-open{font-size:0;gap:0}.brand-gap{display:none}.header-download{font-size:0;gap:0;padding:0 7px;margin:0}.topbar .doc-title{justify-content:flex-start}.topbar .doc-title svg,.topbar .top-divider,.status-meta{display:none}.statusbar{grid-template-columns:1fr auto}.status-navigation{justify-content:center}.statusbar .icon{width:23px}.welcome h1{font-size:35px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
 .toast[popover]{margin:0;top:auto;right:auto}
+
+.welcome-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.welcome-tools .secondary {
+  min-height: 42px;
+  padding: 0 13px;
+}
+.welcome-tools svg {
+  flex: none;
+  color: var(--blue);
+}

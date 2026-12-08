@@ -36,8 +36,8 @@ const unique = <T extends {id: string}>(items: T[]) => new Set(items.map(i => i.
 export const validPreset = (p: unknown): p is Preset => isObject(p) && str(p.id) && str(p.name) && Array.isArray(p.items) && p.items.length > 0 && p.items.length <= 200 && p.items.every(i => validItem(i) && !i.permanent && i.kind !== 'redact') && unique(p.items)
 export const validAsset = (a: unknown): a is Asset => isObject(a) && str(a.id) && ['signature', 'stamp', 'image'].includes(String(a.kind)) && str(a.label) && str(a.name) && str(a.designation) && inlinePng(a.src) && num(a.w, 1, 20000) && num(a.h, 1, 20000) && num(a.opacity, 0, 1)
 
-export function download(name: string, bytes: Uint8Array | string, type: string) {
-  const blob = new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], { type })
+export function download(name: string, bytes: Uint8Array | string | Blob, type: string) {
+  const blob = bytes instanceof Blob ? bytes : new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], { type })
   const URLValue = URL.createObjectURL(blob)
   const anchor = document.createElement('a'); anchor.href = URLValue; anchor.download = name
   document.body.append(anchor); anchor.click(); anchor.remove()

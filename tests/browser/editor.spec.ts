@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PDFDict, PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib'
 import { readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
+import { unzipSync } from 'fflate'
 
 async function fixture(count: number) {
   const doc = await PDFDocument.create()
@@ -28,6 +29,91 @@ async function clickPage(page: Page, x = .25, y = .22) {
   const rect = (await currentPage(page).locator('.page-frame').boundingBox())!
   await page.mouse.click(rect.x + rect.width * x, rect.y + rect.height * y)
 }
+
+test('merges PDFs and downloads ordered page groups in one archive', async ({ page }) => {
+  await page.goto('./')
+  const first = { name: 'First.pdf', mimeType: 'application/pdf', buffer: await fixture(2) }
+  const second = { name: 'Second.pdf', mimeType: 'application/pdf', buffer: await fixture(1) }
+  const choose = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Merge PDFs', exact: true }).click()
+  const picker = await choose
+  expect(picker.isMultiple()).toBeTruthy()
+  await picker.setFiles([first, { ...second, buffer: Buffer.from('invalid PDF') }])
+  await expect(page.getByRole('alert')).toContainText('Second.pdf')
+  await expect(page.locator('.page-wrap')).toHaveCount(0)
+  await page.getByLabel('Choose PDFs to merge').setInputFiles([first, second])
+  await expect(page.locator('.page-wrap')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Pages', { exact: true }).selectOption('split')
+  await dialog.getByLabel('Page groups').fill('1–2, 2')
+  await expect(dialog.getByRole('alert')).toHaveText('Use each page in only one group.')
+  await expect(dialog.getByRole('button', { name: 'Download ZIP' })).toBeDisabled()
+  await dialog.getByLabel('Page groups').fill('2–3, 1')
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download ZIP' }).click()
+  const archive = await download
+  expect(archive.suggestedFilename()).toMatch(/\.zip$/)
+  const parts = unzipSync(await readFile((await archive.path())!))
+  expect(Object.keys(parts)).toEqual(['part-1.pdf', 'part-2.pdf'])
+  const firstPart = await PDFDocument.load(parts['part-1.pdf'])
+  const secondPart = await PDFDocument.load(parts['part-2.pdf'])
+  expect(firstPart.getPages().map(sheet => sheet.getRotation().angle)).toEqual([90, 0])
+  expect(secondPart.getPageCount()).toBe(1)
+  expect(secondPart.getPage(0).getRotation().angle).toBe(0)
+  await expect(page.locator('.page-wrap')).toHaveCount(3)
+})
+
+test('extracts selected pages directly from the home screen', async ({ page }) => {
+  await page.goto('./')
+  const choose = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Split or extract pages' }).click()
+  await (await choose).setFiles({ name: 'Original.pdf', mimeType: 'application/pdf', buffer: await fixture(3) })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Pages', { exact: true })).toHaveValue('some')
+  await dialog.getByLabel('Page numbers').fill('2')
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download PDF' }).click()
+  const pdf = await PDFDocument.load(await readFile((await (await download).path())!))
+  expect(pdf.getPageCount()).toBe(1)
+  expect(pdf.getPage(0).getRotation().angle).toBe(90)
+})
+
+test('converts JPG and PNG images on a phone-sized screen without uploading the images', async ({ page }) => {
+  const outbound: string[] = []
+  page.on('request', request => {
+    const url = request.url()
+    if (url.startsWith('blob:')) return
+    if (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(url)
+  })
+  await page.setViewportSize({ width: 390, height: 760 })
+  await page.goto('./')
+  const choose = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Images to PDF' }).click()
+  const images = await page.evaluate(() => {
+    return [[120, 75, 'image/jpeg'], [75, 120, 'image/png']].map(([width, height, mime]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = Number(width)
+      canvas.height = Number(height)
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#2958cf'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL(String(mime)).split(',')[1]
+    })
+  })
+  await (await choose).setFiles([
+    { name: 'Landscape.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(images[0], 'base64') },
+    { name: 'Portrait.png', mimeType: 'image/png', buffer: Buffer.from(images[1], 'base64') },
+  ])
+  await expect(page.locator('.page-wrap')).toHaveCount(2)
+  await expect(currentPage(page).locator('canvas.pdf-canvas')).toHaveAttribute('data-ready', 'true')
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('dialog').getByRole('button', { name: 'Download PDF' }).click()
+  const pdf = await PDFDocument.load(await readFile((await (await download).path())!))
+  expect(pdf.getPages().map(sheet => sheet.getWidth() > sheet.getHeight())).toEqual([true, false])
+  expect(outbound).toEqual([])
+})
 
 test('keeps the document and page controls usable on a narrow screen', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 760 })

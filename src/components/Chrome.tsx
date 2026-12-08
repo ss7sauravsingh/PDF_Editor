@@ -1,4 +1,4 @@
-import { ArrowDownToLine, CalendarDays, CircleHelp, Eraser, FileCheck2, FilePlus2, FileText, FolderOpen, Hand, Highlighter, ImagePlus, LockKeyhole, Minus, MousePointer2, Pencil, Redo2, Replace, Settings, Square, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, CalendarDays, CircleHelp, Eraser, FileCheck2, FilePlus2, FileText, Files, FolderOpen, Hand, Highlighter, ImagePlus, Images, LockKeyhole, Minus, MousePointer2, Pencil, Redo2, Replace, Scissors, Settings, Square, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
 import type { Tool } from '../core/model'
 
 export const toolGroups: { tool: Tool; label: string; short: string; icon: LucideIcon; key?: string }[][] = [
@@ -27,7 +27,7 @@ export function Toolbar({ active, hasDocument, choose }: { active: Tool; hasDocu
   return <nav className="toolbar" aria-label="PDF editing tools"><div className="toolbar-scroll">{toolGroups.map((group, n) => <div className="tool-group" key={n}>{group.map(({ tool, short, label, icon: Icon, key }) => <button key={tool} className={`tool-button ${active === tool ? 'active' : ''}`} title={key ? `${label} (${key})` : label} aria-label={label} aria-pressed={active === tool} disabled={!hasDocument && tool !== 'image' && tool !== 'select'} onClick={() => choose(tool)}><Icon size={19} strokeWidth={1.75} /><span>{short}</span></button>)}</div>)}</div></nav>
 }
 
-export function Welcome({ open, project }: { open: () => void; project: () => void }) {
+export function Welcome({ open, project, merge, extract, photos }: { open: () => void; project: () => void; merge: () => void; extract: () => void; photos: () => void }) {
   return <div className="welcome">
     <span className="welcome-eyebrow"><LockKeyhole size={13} /> PRIVATE BY DESIGN</span>
     <h1>PDF Editor</h1>
@@ -38,6 +38,11 @@ export function Welcome({ open, project }: { open: () => void; project: () => vo
       <button className="primary welcome-open" onClick={open}><FolderOpen size={17} /> Open PDF</button>
       <button className="text-button project-open" onClick={project}><FilePlus2 size={15} /> Open saved project</button>
     </section>
+    <nav className="welcome-tools" aria-label="PDF utilities">
+      <button className="secondary" onClick={merge}><Files size={17} /> Merge PDFs</button>
+      <button className="secondary" onClick={extract}><Scissors size={17} /> Split or extract pages</button>
+      <button className="secondary" onClick={photos}><Images size={17} /> Images to PDF</button>
+    </nav>
   </div>
 }
 

@@ -6,7 +6,7 @@ import { GridSwitch, Properties } from './components/Inspector'
 import { PageView, Thumbnail } from './components/PageView'
 import { bounds, dateText, isText, itemAt, newSheet, uid, type Asset, type Box, type Item, type Page, type Point, type Preset, type Tool } from './core/model'
 import { normalizeRotation, pageSize } from './core/coordinates'
-import { exportPdf, getProxy, openPdf, textHits, type Sources, type TextHit } from './core/pdf'
+import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Sources, type TextHit } from './core/pdf'
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
 import { useEditor } from './core/store'
@@ -17,8 +17,15 @@ type Hit = TextHit & { page: string }
 type PageCopies = { id: string; items: Item[] }
 const emptySources: Sources = Object.create(null)
 const narrowLayout = '(max-width: 600px)'
+const pdfFileTypes = '.pdf,application/pdf'
+const photoFileTypes = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
 const percent = (n: number) => `${Math.round(n * 100)}%`
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
+function takeFiles(event: ChangeEvent<HTMLInputElement>) {
+  const files = Array.from(event.currentTarget.files ?? [])
+  event.currentTarget.value = ''
+  return files
+}
 
 function Toast({ event, dismiss }: { event: { text: string; error?: boolean }; dismiss: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -48,11 +55,13 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false), [query, setQuery] = useState(''), [matches, setMatches] = useState<Hit[]>([]), [hit, setHit] = useState(-1), [searching, setSearching] = useState(false)
   const [confirm, setConfirm] = useState<{ title: string; message: string; run: () => void }>()
   const pdfInput = useRef<HTMLInputElement>(null), projectInput = useRef<HTMLInputElement>(null), insertInput = useRef<HTMLInputElement>(null)
+  const mergeInput = useRef<HTMLInputElement>(null), extractInput = useRef<HTMLInputElement>(null), photosInput = useRef<HTMLInputElement>(null)
   const workspace = useRef<HTMLElement>(null), app = useRef<HTMLDivElement>(null), searchInput = useRef<HTMLInputElement>(null)
   const clipboard = useRef<Item[]>([]), abortExport = useRef<AbortController | undefined>(undefined), searchingId = useRef(0), dragDepth = useRef(0)
   const scrollFrame = useRef(0)
   const navigationScrollTop = useRef<number | undefined>(undefined)
   const signed = Object.values(sources).some(source => source.signed)
+  const totals = Object.values(sources).reduce((sum, source) => sum + source.bytes.length, 0)
   const viewport = continuous && pages.length ? pages.reduce((max, p) => { const size = pageSize(p.w, p.h, p.rotation); return { w: Math.max(max.w, size.w), h: Math.max(max.h, size.h) } }, { w: 0, h: 0 }) : page ? pageSize(page.w, page.h, page.rotation) : { w: 595, h: 842 }
   const scale = zoom === 'width' ? Math.max(.25, Math.min(4, (workspaceSize.w - 68) / viewport.w)) : zoom === 'page' ? Math.max(.25, Math.min(1.6, (workspaceSize.w - 68) / viewport.w, (workspaceSize.h - 68) / viewport.h)) : zoom
   const showToast = (text: string, error = false) => setToast({ text, error })
@@ -134,6 +143,7 @@ export default function App() {
     revealPage(page.id, !continuous)
   }
   function newDocument(action: () => void) {
+    if (loading || abortExport.current) return
     if (dirty) setConfirm({ title: 'Discard unsaved edits?', message: 'Download the current PDF or save a project before replacing or closing it.', run: action })
     else action()
   }
@@ -143,56 +153,79 @@ export default function App() {
     scrollToPosition(0, 0)
     setPlacement(undefined); setEyedropper(undefined); setSearchOpen(false); setQuery(''); setMatches([]); setHit(-1); searchingId.current++; setSearching(false); setText(undefined); setExportRange(undefined)
   }
-  function openFile(file: File, insert = false) {
-    if (loading) return
+  function loadDocument(filename: string, documentSources: Sources, documentPages: Page[]) {
+    resetWorkspace()
+    setSources(documentSources)
+    setName(filename)
+    editor.load(newSheet(documentPages))
+    setZoom('page')
+  }
+  function openFile(file: File, extract = false) {
     const action = async () => {
-      setLoading(insert ? 'Inserting PDF pages…' : 'Opening document…')
+      setLoading('Opening document…')
       try {
         if (/\.mouproject$/i.test(file.name)) {
-          if (insert) throw new Error('Choose a PDF when inserting pages.')
+          if (extract) throw new Error('Choose a PDF to extract or split pages.')
           const opened = await readProject(file)
           resetWorkspace(); setSources(opened.sources); setName(opened.name); editor.load(opened.sheet)
           setAssets(current => [...current, ...opened.assets.filter(a => !current.some(x => x.id === a.id))]); showToast('Editable project opened.')
         } else {
+          if (file.size > pdfByteLimit) throw new Error('This PDF exceeds the 300 MB browser limit.')
           const opened = await openPdf(new Uint8Array(await file.arrayBuffer()), file.name)
-          if (insert) {
-            setSources(current => ({ ...current, [opened.source.id]: opened.source }))
-            editor.change(s => ({ ...s, pages: [...s.pages.slice(0, pageIndex + 1), ...opened.pages, ...s.pages.slice(pageIndex + 1)] }))
-            revealPage(opened.pages[0].id); showToast(`Inserted ${opened.pages.length} ${opened.pages.length === 1 ? 'page' : 'pages'}.`)
-          } else {
-            resetWorkspace(); setSources({ [opened.source.id]: opened.source }); setName(file.name); editor.load(newSheet(opened.pages)); setZoom('page')
-            if (opened.source.signed) showToast('A PDF signature was detected. Edits may invalidate it.')
-          }
+          loadDocument(file.name, { [opened.source.id]: opened.source }, opened.pages)
+          if (extract) { setExportRange(''); setDialog('export') }
+          if (opened.source.signed) showToast('A PDF signature was detected. Edits may invalidate it.')
         }
       } catch (error) { report(error) } finally { setLoading('') }
     }
-    if (insert) void action()
+    newDocument(() => void action())
+  }
+  function fileChange(event: ChangeEvent<HTMLInputElement>, extract = false) {
+    const [file] = takeFiles(event)
+    if (file) openFile(file, extract)
+  }
+  function mergeFiles(files: File[], after?: string) {
+    if (!files.length || loading || abortExport.current) return
+    if (!after && files.length < 2) { showToast('Choose at least two PDFs to merge.', true); return }
+    const action = async () => {
+      setLoading(after ? 'Inserting PDF pages…' : 'Merging PDFs…')
+      try {
+        const batch = await openPdfFiles(files, after ? totals : 0)
+        if (after) {
+          setSources(current => ({ ...current, ...batch.sources }))
+          editor.change(s => {
+            const index = s.pages.findIndex(p => p.id === after)
+            const at = index < 0 ? s.pages.length : index + 1
+            return { ...s, pages: [...s.pages.slice(0, at), ...batch.pages, ...s.pages.slice(at)] }
+          })
+          revealPage(batch.pages[0].id)
+        } else {
+          loadDocument('Merged.pdf', batch.sources, batch.pages)
+        }
+        const count = batch.pages.length
+        showToast(`${after ? 'Inserted' : 'Merged'} ${count} ${count === 1 ? 'page' : 'pages'} from ${files.length} ${files.length === 1 ? 'PDF' : 'PDFs'}.`)
+      } catch (error) { report(error) } finally { setLoading('') }
+    }
+    if (after) void action()
     else newDocument(() => void action())
   }
-  function fileChange(event: ChangeEvent<HTMLInputElement>, insert = false) {
-    const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''
-    if (file) openFile(file, insert)
-  }
-  async function insertFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.currentTarget.files ?? [])
-    event.currentTarget.value = ''
-    if (!files.length || loading || !page) return
-    if (files.length === 1) { openFile(files[0], true); return }
-    setLoading('Merging PDF pages…')
-    const batch: Sources = Object.create(null), inserted: Page[] = []
-    try {
-      for (const file of files) {
-        const opened = await openPdf(new Uint8Array(await file.arrayBuffer()), file.name)
-        batch[opened.source.id] = opened.source
-        inserted.push(...opened.pages)
-      }
-      setSources(current => ({ ...current, ...batch }))
-      editor.change(s => ({ ...s, pages: [...s.pages.slice(0, pageIndex + 1), ...inserted, ...s.pages.slice(pageIndex + 1)] }))
-      revealPage(inserted[0].id); showToast(`Inserted ${inserted.length} pages from ${files.length} PDFs.`)
-    } catch (error) {
-      await Promise.all(Object.values(batch).map(s => s.doc.loadingTask.destroy().catch(() => {})))
-      report(error)
-    } finally { setLoading('') }
+  function createPhotoDocument(files: File[]) {
+    if (!files.length) return
+    if (files.reduce((size, file) => size + file.size, 0) > 150_000_000) {
+      showToast('Choose up to 150 MB of images at a time.', true)
+      return
+    }
+    newDocument(async () => {
+      setLoading(`Converting 0 of ${files.length} images…`)
+      try {
+        const { photosToPdf } = await import('./core/photos')
+        const bytes = await photosToPdf(files, done => setLoading(`Converting ${done} of ${files.length} images…`))
+        const filename = 'Images.pdf'
+        const opened = await openPdf(bytes, filename)
+        loadDocument(filename, { [opened.source.id]: opened.source }, opened.pages)
+        showToast('PDF ready. Reorder or edit the pages before downloading.')
+      } catch (error) { report(error) } finally { setLoading('') }
+    })
   }
   function choose(next: Tool) {
     if (next === 'signature' || next === 'image') { setDialog(next); return }
@@ -322,7 +355,7 @@ export default function App() {
     if (!page) { setName('Untitled.pdf'); editor.load(newSheet([added])); return }
     editor.change(s => ({ ...s, pages: [...s.pages.slice(0, pageIndex + 1), added, ...s.pages.slice(pageIndex + 1)] })); revealPage(added.id)
   }
-  function beginExport(range?: string) { if (pages.length) { setExportRange(range); setDialog('export') } }
+  function beginExport(range?: string) { if (!loading && pages.length) { setExportRange(range); setDialog('export') } }
   function pageMenu(e: MouseEvent, p: Page, index: number) {
     e.preventDefault()
     setMenu({ x: e.clientX, y: e.clientY, entries: [
@@ -341,7 +374,16 @@ export default function App() {
     const controller = new AbortController(); abortExport.current = controller; setProgress([0, choice.pages.length])
     if (choice.sanitized) showToast('Creating a sanitized PDF locally…')
     try {
-      const bytes = await exportPdf(sources, { ...choice, signal: controller.signal, progress: (n, total) => setProgress([n, total]) })
+      const options = { ...choice, signal: controller.signal, progress: (n: number, total: number) => setProgress([n, total]) }
+      if (choice.groups) {
+        const { exportPdfArchive } = await import('./core/pdfArchive')
+        const archive = await exportPdfArchive(sources, choice.groups, options)
+        controller.signal.throwIfAborted()
+        download(choice.name, archive, 'application/zip')
+        closeDialog(); showToast(`Downloaded ${choice.groups.length} PDFs in a ZIP.`)
+        return
+      }
+      const bytes = await exportPdf(sources, options)
       controller.signal.throwIfAborted()
       download(choice.name, bytes, 'application/pdf'); closeDialog(); showToast('PDF downloaded.')
     } catch (error) { if (controller.signal.aborted) showToast('Export canceled.'); else report(error) }
@@ -413,7 +455,7 @@ export default function App() {
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       const target = e.target as HTMLElement
-      if (target.closest('input, textarea, select, [contenteditable]') || dialog || confirm) return
+      if (target.closest('input, textarea, select, [contenteditable]') || dialog || confirm || loading) return
       const cmd = e.metaKey || e.ctrlKey, key = e.key.toLowerCase()
       if (cmd && key === 'o') { e.preventDefault(); pdfInput.current?.click() }
       else if (cmd && key === 's') { e.preventDefault(); beginExport() }
@@ -433,16 +475,22 @@ export default function App() {
     return () => window.removeEventListener('keydown', shortcuts)
   })
 
-  const totals = Object.values(sources).reduce((sum, source) => sum + source.bytes.length, 0)
   const shown = continuous ? pages : page ? [page] : []
-  return <div className="app-shell" ref={app} onClick={() => { if (menu) setMenu(undefined) }} onDragEnter={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); dragDepth.current++; setDragging(true) } }} onDragLeave={() => { if (dragDepth.current > 0 && --dragDepth.current === 0) setDragging(false) }} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDragging(false); dragDepth.current = 0; openFile(e.dataTransfer.files[0]) }}>
+  return <div className="app-shell" ref={app} onClick={() => { if (menu) setMenu(undefined) }} onDragEnter={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); dragDepth.current++; setDragging(true) } }} onDragLeave={() => { if (dragDepth.current > 0 && --dragDepth.current === 0) setDragging(false) }} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }} onDrop={e => {
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    e.preventDefault(); setDragging(false); dragDepth.current = 0
+    if (files.length === 1) openFile(files[0])
+    else if (files.every(file => /\.pdf$/i.test(file.name) || file.type === 'application/pdf')) mergeFiles(files, page?.id)
+    else showToast('To merge several files, drop PDFs only.', true)
+  }}>
     <Header name={name} dirty={dirty} canUndo={Boolean(editor.past.length)} canRedo={Boolean(editor.future.length)} open={() => pdfInput.current?.click()} undo={editor.undo} redo={editor.redo} settings={() => setDialog('settings')} download={() => beginExport()} close={() => newDocument(resetWorkspace)} />
     <Toolbar active={tool} hasDocument={Boolean(page)} choose={choose} />
     <div className={`editor-layout ${page ? '' : 'empty-layout'} ${left ? '' : 'left-collapsed'} ${right ? '' : 'right-collapsed'}`}>
       <aside className="left-panel" aria-label="Pages"><div className="sidebar-title">{left ? <><span>Pages {pages.length > 0 && <small>{pages.length}</small>}</span><IconButton icon={PanelLeftClose} label="Collapse pages" click={() => setLeft(false)} /></> : <IconButton icon={PanelLeftOpen} label="Expand pages" click={showPages} />}</div>
       {left && (pages.length ? <div className="pages-content"><ol className="thumbnails">{pages.map((p, n) => <Thumbnail page={p} sources={sources} key={p.id} index={n} active={p.id === active} onClick={() => { go(n); if (compact) setLeft(false) }} onMenu={e => { e.stopPropagation(); pageMenu(e, p, n) }} onReorder={movePage} />)}</ol><div className="page-actions"><IconButton icon={Plus} label="Add blank page" click={blank} /><IconButton icon={FilePlus2} label="Insert pages from another PDF" click={() => insertInput.current?.click()} /><IconButton icon={RotateCw} label="Rotate current page" click={() => page && editor.editPage(page.id, p => ({ ...p, rotation: (p.rotation + 90) % 360 }))} /><IconButton icon={Save} label="Save editable project" click={() => setDialog('save-project')} /></div></div> : <div className="empty-pages"><FileText size={23} strokeWidth={1.6} /><strong>No pages yet</strong><span>Open a PDF to see its pages.</span></div>)}</aside>
       <main className={`workspace ${page ? 'has-document' : 'no-document'} ${dragging ? 'file-drag' : ''}`} aria-label="PDF workspace" tabIndex={page ? 0 : undefined} ref={workspace} onScroll={scrollPages}>
-        {!page ? <Welcome open={() => pdfInput.current?.click()} project={() => projectInput.current?.click()} /> : <>
+        {!page ? <Welcome open={() => pdfInput.current?.click()} project={() => projectInput.current?.click()} merge={() => mergeInput.current?.click()} extract={() => extractInput.current?.click()} photos={() => photosInput.current?.click()} /> : <>
           {(searchOpen || signed || placement || eyedropper) && <div className="workspace-banners">
           {searchOpen && <form className="search-strip" onSubmit={e => { e.preventDefault(); void runSearch() }}><Search size={16} /><input ref={searchInput} aria-label="Search PDF text" placeholder="Search document text" value={query} onChange={e => setQuery(e.target.value)} /><button className="secondary">Find</button><span>{searching ? 'Searching…' : matches.length ? `${hit + 1} / ${matches.length}` : ''}</span><IconButton icon={ArrowUp} label="Previous match" disabled={!matches.length} click={() => navigateHit(matches, hit - 1)} /><IconButton icon={ArrowDown} label="Next match" disabled={!matches.length} click={() => navigateHit(matches, hit + 1)} /><IconButton icon={X} label="Close search" click={dismissSearch} /></form>}
           {signed && <p className="warning compact">A certificate-based signature was detected. Get approval before altering an executed agreement.</p>}
@@ -457,7 +505,12 @@ export default function App() {
       {right && <Properties items={selection} patch={patchSelection} action={objectAction} copySignature={pages.length > 1 ? copySignatureToAllPages : undefined} apply={() => setDialog('apply')} help={() => setDialog('help')} sample={() => { setEditor({ tool: 'select' }); setEyedropper(selection[0]?.id) }} removeWhite={() => { const i = selection[0]; if (i?.src && page) void processImage(i.src, { white: true }).then(image => updateItems(page, [{ ...i, src: image.src }])).catch(report) }} textEdit={() => page && selection[0] && textEdit(page, selection[0])} />}</aside>
     </div>
     <footer className="statusbar"><span className="status-meta">{name && totals > 0 && <span className="status-size">{fileSize(totals)}</span>}</span><div className="status-navigation"><IconButton icon={ChevronLeft} label="Previous page" disabled={pageIndex <= 0} click={() => go(pageIndex - 1)} /><span>Page {page ? <input key={pageIndex} aria-label="Go to page" type="number" min={1} max={pages.length} defaultValue={pageIndex + 1} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { if (Number.isFinite(e.target.valueAsNumber)) go(e.target.valueAsNumber - 1) }} /> : '—'} / {pages.length || '—'}</span><IconButton icon={ChevronRight} label="Next page" disabled={pageIndex < 0 || pageIndex === pages.length - 1} click={() => go(pageIndex + 1)} /><span className="status-divider" /><IconButton icon={Minus} label="Zoom out" disabled={!page} click={() => setZoom(Math.max(.25, scale / 1.2))} /><span className="zoom-display"><select aria-label="Zoom" value="current" title={zoom === 'page' ? 'Fit page' : zoom === 'width' ? 'Fit width' : 'Zoom level'} onChange={e => setZoom(e.target.value === 'page' || e.target.value === 'width' ? e.target.value : Number(e.target.value))} disabled={!page}><option value="current" disabled>{page ? percent(scale) : '—'}</option><option value="page">Fit page</option><option value="width">Fit width</option><option value="1">Actual size</option><option value=".25">25%</option><option value=".5">50%</option><option value="1.5">150%</option><option value="2">200%</option><option value="4">400%</option></select><ChevronDown size={12} /></span><IconButton icon={Plus} label="Zoom in" disabled={!page} click={() => setZoom(Math.min(4, scale * 1.2))} /><span className="status-divider" /><IconButton icon={continuous ? Columns2 : LayoutList} label={continuous ? 'Single page view' : 'Continuous scrolling'} disabled={!page} click={togglePageView} /><IconButton icon={Maximize} label="Toggle fullscreen" click={() => { void (document.fullscreenElement ? document.exitFullscreen() : app.current?.requestFullscreen())?.catch(report) }} /></div><IconButton icon={CircleHelp} label="Help and shortcuts" click={() => setDialog('help')} /></footer>
-    <input ref={pdfInput} aria-label="Open PDF file" type="file" accept=".pdf,application/pdf" hidden onChange={fileChange} /><input ref={projectInput} aria-label="Open project file" type="file" accept=".mouproject" hidden onChange={fileChange} /><input ref={insertInput} aria-label="Insert PDF file" type="file" accept=".pdf,application/pdf" multiple hidden onChange={e => void insertFiles(e)} />
+    <input ref={pdfInput} aria-label="Open PDF file" type="file" accept={pdfFileTypes} hidden onChange={fileChange} />
+    <input ref={projectInput} aria-label="Open project file" type="file" accept=".mouproject" hidden onChange={fileChange} />
+    <input ref={insertInput} aria-label="Insert PDF file" type="file" accept={pdfFileTypes} multiple hidden onChange={e => { const files = takeFiles(e); if (page) mergeFiles(files, page.id) }} />
+    <input ref={mergeInput} aria-label="Choose PDFs to merge" type="file" accept={pdfFileTypes} multiple hidden onChange={e => mergeFiles(takeFiles(e))} />
+    <input ref={extractInput} aria-label="Choose a PDF to split" type="file" accept={pdfFileTypes} hidden onChange={e => fileChange(e, true)} />
+    <input ref={photosInput} aria-label="Choose images to convert" type="file" accept={photoFileTypes} multiple hidden onChange={e => createPhotoDocument(takeFiles(e))} />
     {menu && <div role="menu" className="context-menu" style={{ left: Math.max(4, Math.min(window.innerWidth - 200, menu.x)), top: Math.max(4, Math.min(window.innerHeight - 40 - menu.entries.length * 35, menu.y)) }}>{menu.entries.map(entry => <button role="menuitem" key={entry.label} onClick={() => { setMenu(undefined); entry.click() }}>{entry.label}</button>)}</div>}
     {(dialog === 'signature' || dialog === 'image') && <AssetLibrary key={dialog} initialKind={dialog} assets={assets} change={setAssets} close={closeDialog} canInsert={Boolean(page)} report={report} insert={asset => startPlacement([assetItem(asset, 0, 0)])} />}
     {dialog === 'preset' && <PresetLibrary presets={presets} change={setPresets} selection={selection} assets={assets} canPlace={Boolean(page)} place={p => startPlacement(p.items)} close={closeDialog} report={report} />}

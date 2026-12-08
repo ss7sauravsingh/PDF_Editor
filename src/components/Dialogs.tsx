@@ -122,25 +122,50 @@ export function PresetLibrary({ presets, change, selection, assets, place, canPl
 
 export const assetItem = (a: Asset, x: number, y: number) => itemAt(a.kind, { x, y }, { src: a.src, w: a.w, h: a.h, aspect: true, opacity: a.opacity })
 
-export type ExportChoice = { name: string; pages: Page[]; sanitized: boolean; includeReview: boolean; dpi: number; quality: number }
+export type ExportChoice = { name: string; pages: Page[]; groups?: Page[][]; sanitized: boolean; includeReview: boolean; dpi: number; quality: number }
 export function ExportDialog({ name, pages, initial, signed, close, run, progress, cancel }: { name: string; pages: Page[]; initial?: string; signed: boolean; close: () => void; run: (choice: ExportChoice) => void; progress?: [number, number]; cancel: () => void }) {
-  const [range, setRange] = useState(initial ?? ''), [some, setSome] = useState(Boolean(initial)), [format, setFormat] = useState('standard'), [dpi, setDpi] = useState(200), [quality, setQuality] = useState(1), [review, setReview] = useState(false), [confirm, setConfirm] = useState(false), [approved, setApproved] = useState(false)
+  const [range, setRange] = useState(initial ?? '')
+  const [mode, setMode] = useState(initial === undefined ? 'all' : 'some')
+  const [format, setFormat] = useState('standard'), [dpi, setDpi] = useState(200), [quality, setQuality] = useState(1), [review, setReview] = useState(false), [confirm, setConfirm] = useState(false), [approved, setApproved] = useState(false)
   const signedByImage = pages.some(page => page.items.some(item => item.kind === 'signature' || item.kind === 'stamp'))
   const [filename, setFilename] = useState(`${name.replace(/\.pdf$/i, '')}_${signedByImage ? 'Signed' : 'Edited'}.pdf`)
-  let selected: Page[] = [], error = ''
-  try { selected = some ? parsePages(range, pages.length).map(i => pages[i]) : pages } catch (e) { error = (e as Error).message }
+  const split = mode === 'split'
+  const extension = split ? '.zip' : '.pdf'
+  const outputName = filename.trim().replace(/\.(?:pdf|zip)$/i, '')
+  let selected: Page[] = [], groups: Page[][] | undefined, error = ''
+  try {
+    if (split) {
+      const ranges = range.split(',')
+      if (ranges.length < 2) throw new Error('Enter at least two groups, such as 1–2, 3.')
+      groups = ranges.map(group => parsePages(group, pages.length).map(i => pages[i]))
+      selected = groups.flat()
+      if (new Set(selected).size !== selected.length) throw new Error('Use each page in only one group.')
+    } else {
+      selected = mode === 'some' ? parsePages(range, pages.length).map(i => pages[i]) : pages
+    }
+  } catch (e) { error = (e as Error).message }
   const redactions = selected.some(p => p.items.some(isPermanent)), sanitized = redactions || format === 'sanitized'
+  const disabled = Boolean(progress || error || !outputName || (sanitized && !confirm) || (signed && !approved))
   return <Modal title="Download PDF" description="Create a new PDF file on your device." close={progress ? cancel : close}>
-    <form className="dialog-form" onSubmit={e => { e.preventDefault(); if (!error && selected.length && (!sanitized || confirm) && (!signed || approved)) run({ name: filename.trim().replace(/\.pdf$/i, '') + '.pdf', pages: selected, sanitized, includeReview: review, dpi, quality }) }}>
+    <form className="dialog-form" onSubmit={e => { e.preventDefault(); if (!disabled && selected.length) run({ name: outputName + extension, pages: selected, groups, sanitized, includeReview: review, dpi, quality }) }}>
+      <fieldset className="inspector-fields" disabled={Boolean(progress)}>
       {field('File name', <input required value={filename} maxLength={220} onChange={e => setFilename(e.target.value)} />)}
-      {field('Pages', <select value={some ? 'some' : 'all'} onChange={e => { setSome(e.target.value === 'some'); setConfirm(false) }}><option value="all">All pages</option><option value="some">Selected pages</option></select>)}{some && field('Page numbers', <input placeholder="1, 3, 5–8" value={range} onChange={e => { setRange(e.target.value); setConfirm(false) }} />)}
-      {error && <p className="error-text">{error}</p>}
+      {field('Pages', <select aria-label="Pages" value={mode} onChange={e => {
+        const nextMode = e.target.value
+        setMode(nextMode)
+        setFilename(value => value.replace(/\.(?:pdf|zip)$/i, '') + (nextMode === 'split' ? '.zip' : '.pdf'))
+        setConfirm(false)
+      }}><option value="all">All pages</option><option value="some">Selected pages (one PDF)</option>{pages.length > 1 && <option value="split">Split into multiple PDFs (ZIP)</option>}</select>)}
+      {mode !== 'all' && field(split ? 'Page groups' : 'Page numbers', <input placeholder={split ? '1–2, 3' : '1, 3, 5–8'} value={range} maxLength={12000} onChange={e => { setRange(e.target.value); setConfirm(false) }} />)}
+      {split && <p className="panel-copy">Separate groups with commas. Each group becomes its own PDF.</p>}
+      {error && range.trim() && <p className="error-text" role="alert">{error}</p>}
       {field('PDF format', <select value={sanitized ? 'sanitized' : 'standard'} disabled={redactions} onChange={e => { setFormat(e.target.value); setConfirm(false) }}><option value="standard">Standard PDF</option><option value="sanitized">Sanitized PDF</option></select>)}
       {sanitized && <><div className="warning"><ShieldAlert size={18} /><span>{redactions ? 'Marked redactions require sanitized export. ' : ''}Pages are rebuilt as images. Searchable text, links, forms and digital signatures will be lost. File size may increase.</span></div><div className="two-col">{field('Resolution', <select value={dpi} onChange={e => setDpi(Number(e.target.value))}>{[150, 200, 300].map(v => <option key={v} value={v}>{v} DPI</option>)}</select>)}{field('Image quality', <select value={quality} onChange={e => setQuality(Number(e.target.value))}><option value={1}>Lossless PNG</option><option value={.92}>High (JPEG)</option><option value={.75}>Smaller (JPEG)</option></select>)}</div><label className="checkbox"><input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} /> I confirm sanitized export</label></>}
       {signed && <label className="checkbox warning"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} /> I have approval to export this signed agreement. Its original digital signature will be invalidated or removed.</label>}
       <label className="checkbox"><input type="checkbox" checked={review} onChange={e => setReview(e.target.checked)} /> Include review annotations</label>
+      </fieldset>
       {progress && <div className="export-progress"><span>Exporting {progress[0]} of {progress[1]} pages</span><progress value={progress[0]} max={progress[1]} /></div>}
-      <div className="dialog-footer"><button className="secondary" type="button" onClick={progress ? cancel : close}>Cancel</button><button className="primary" disabled={Boolean(progress || error || !filename.trim() || (sanitized && !confirm) || (signed && !approved))}><ArrowDownToLine size={16} /> Download PDF</button></div>
+      <div className="dialog-footer"><button className="secondary" type="button" onClick={progress ? cancel : close}>Cancel</button><button className="primary" disabled={disabled}><ArrowDownToLine size={16} /> {split ? 'Download ZIP' : 'Download PDF'}</button></div>
     </form>
   </Modal>
 }

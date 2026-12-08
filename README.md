@@ -21,6 +21,9 @@ The browser tests exercise the production build under `/PDF_Editor/`. Set `VERIF
 ## Use the editor
 
 - Drop a PDF onto the application or choose **Open PDF**.
+- Choose **Merge PDFs** to combine multiple PDFs in the editor. Review or reorder the pages before downloading.
+- Choose **Split or extract pages** to export selected pages as one PDF or split comma-separated groups into individual PDFs in a ZIP. These options are also available under **Download PDF**.
+- Choose **Images to PDF** to turn JPG, PNG, or WebP files into an editable PDF with one image per page.
 - Scroll in the PDF workspace to read from one page to the next. Use the page-view button in the bottom bar to switch to single-page view.
 - Choose a tool, then click or drag on a page. Select an element to adjust its properties. Double-click text to edit it. Shift-click to select multiple elements. The Pages sidebar offers rotation, reordering, page insertion, duplication and extraction through selected-page export.
 - Use **Image** on the toolbar and choose **Image** for ordinary images and stamps, or **Signature** to upload or draw an authorized signature. Select a placed object or group to preview and apply copies across pages. Open **Signing presets** from **Help and shortcuts** to create or reuse a signing block.

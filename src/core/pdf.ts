@@ -12,9 +12,10 @@ const resource = (dir: string) => new URL(`${import.meta.env.BASE_URL}pdf-resour
 export type Source = { id: string; name: string; bytes: Uint8Array; doc: PDFDocumentProxy; signed: boolean }
 export type Sources = Record<string, Source>
 export type TextHit = { text: string; x: number; y: number; w: number; h: number; size: number; font: string }
+export const pdfByteLimit = 300_000_000
 
 export async function openPdf(bytes: Uint8Array, name: string, id: string = uid()) {
-  if (bytes.length > 300_000_000) throw new Error('This PDF exceeds the 300 MB browser limit.')
+  if (bytes.length > pdfByteLimit) throw new Error('This PDF exceeds the 300 MB browser limit.')
   if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-')) throw new Error('This file does not have a valid PDF header.')
   const task = getDocument({ data: bytes.slice(), cMapUrl: resource('cmaps'), cMapPacked: true, standardFontDataUrl: resource('standard_fonts'), wasmUrl: resource('wasm'), iccUrl: resource('iccs'), enableXfa: false, stopAtErrors: true })
   task.onPassword = () => { void task.destroy().catch(() => {}) }
@@ -34,6 +35,29 @@ export async function openPdf(bytes: Uint8Array, name: string, id: string = uid(
     await task.destroy().catch(() => {})
     if (/password|encrypt|protected/i.test(String(error))) throw new Error('This PDF is encrypted or password-protected. Open an authorized unprotected copy.')
     throw new Error('This file could not be opened as a supported PDF.', { cause: error })
+  }
+}
+
+export async function openPdfFiles(files: File[], existingBytes = 0) {
+  if (files.reduce((total, file) => total + file.size, existingBytes) > pdfByteLimit) {
+    throw new Error('The combined PDFs exceed the 300 MB browser limit.')
+  }
+  const sources: Sources = Object.create(null)
+  const pages: Page[] = []
+  try {
+    for (const file of files) {
+      try {
+        const opened = await openPdf(new Uint8Array(await file.arrayBuffer()), file.name)
+        sources[opened.source.id] = opened.source
+        pages.push(...opened.pages)
+      } catch (error) {
+        throw new Error(`${file.name}: ${error instanceof Error ? error.message : 'The PDF could not be opened.'}`, { cause: error })
+      }
+    }
+    return { sources, pages }
+  } catch (error) {
+    await Promise.all(Object.values(sources).map(source => source.doc.loadingTask.destroy().catch(() => {})))
+    throw error
   }
 }
 
@@ -115,6 +139,31 @@ function stripAutomaticActions(doc: PDFDocument) {
 }
 
 export type ExportOptions = { pages: Page[]; sanitized: boolean; includeReview: boolean; dpi: number; quality: number; signal?: AbortSignal; progress?: (done: number, total: number) => void }
+
+async function copyExportPages(out: PDFDocument, sources: Sources, pages: Page[], signal?: AbortSignal) {
+  const groups = new Map<string, number[]>()
+  for (const [index, page] of pages.entries()) {
+    if (!page.source) continue
+    const group = groups.get(page.source) ?? []
+    group.push(index)
+    groups.set(page.source, group)
+  }
+  const copies: Array<PDFPage | undefined> = []
+  for (const [id, group] of groups) {
+    signal?.throwIfAborted()
+    const source = await PDFDocument.load(sources[id].bytes, { updateMetadata: false })
+    // Reassembled PDFs have no shared AcroForm tree. Preserve field appearances.
+    if (source.catalog.has(PDFName.of('AcroForm'))) {
+      const form = source.getForm()
+      form.getFields().filter(f => f.constructor.name === 'PDFSignature').forEach(f => form.removeField(f))
+      form.flatten({ updateFieldAppearances: false })
+    }
+    const copied = await out.copyPages(source, group.map(index => pages[index].index))
+    group.forEach((index, offset) => { copies[index] = copied[offset] })
+  }
+  return copies
+}
+
 export async function exportPdf(sources: Sources, options: ExportOptions) {
   const { pages, sanitized, includeReview, dpi, quality, signal, progress } = options
   if (!pages.length) throw new Error('Select at least one page to export.')
@@ -125,7 +174,7 @@ export async function exportPdf(sources: Sources, options: ExportOptions) {
   const out = inPlace ? await PDFDocument.load(first.bytes, { updateMetadata: false }) : await PDFDocument.create({ updateMetadata: false })
   // Do not advertise carried-over signature fields as valid after editing.
   if (inPlace && first.signed) out.getForm().getFields().filter(f => f.constructor.name === 'PDFSignature').forEach(f => out.getForm().removeField(f))
-  const loaded = new Map<string, PDFDocument>()
+  const copies = !sanitized && !inPlace ? await copyExportPages(out, sources, pages, signal) : []
   const fonts = new Map<string, PDFFont>()
   let fontkitRegistered = false
   for (const [index, p] of pages.entries()) {
@@ -155,23 +204,7 @@ export async function exportPdf(sources: Sources, options: ExportOptions) {
         out.addPage([size.w, size.h]).drawImage(image, { x: 0, y: 0, width: size.w, height: size.h })
       } finally { canvas.width = canvas.height = 0 }
     } else {
-      let target: PDFPage
-      if (inPlace) target = out.getPage(index)
-      else if (p.source) {
-        if (!loaded.has(p.source)) {
-          const source = await PDFDocument.load(sources[p.source].bytes, { updateMetadata: false })
-          // Reassembled PDFs have no shared AcroForm tree. Preserve field appearances.
-          const dict = source.catalog.get(PDFName.of('AcroForm'))
-          if (dict) {
-            const form = source.getForm()
-            form.getFields().filter(f => f.constructor.name === 'PDFSignature').forEach(f => form.removeField(f))
-            form.flatten({ updateFieldAppearances: false })
-          }
-          loaded.set(p.source, source)
-        }
-        const [copy] = await out.copyPages(loaded.get(p.source)!, [p.index])
-        target = out.addPage(copy)
-      } else target = out.addPage([p.w, p.h])
+      const target = inPlace ? out.getPage(index) : out.addPage(copies[index] ?? [p.w, p.h])
       target.setRotation(degrees(p.rotation))
       const viewport = proxy?.getViewport({ scale: 1, rotation: 0 })
       const map: MapPoint = (x, y) => { const point = viewport?.convertToPdfPoint(x, y); return point ? { x: point[0], y: point[1] } : { x, y: p.h - y } }
