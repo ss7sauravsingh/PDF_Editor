@@ -76,17 +76,17 @@ function Home() {
       </header>
       <main id="main" className="site-container">
         <section className="privacy-hero" aria-labelledby="privacy-heading">
-          <div className="hero-copy">
-            <p className="hero-label"><ShieldCheck size={18} aria-hidden="true" /> Private by design</p>
-            <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
-            <p className="hero-description">Edit, sign, and organize PDFs in your browser. Your files are never uploaded.</p>
-            <a href="#pdf-tools" className="hero-button">Explore PDF tools <ArrowDown size={18} aria-hidden="true" /></a>
-            <ul className="hero-benefits" aria-label="Benefits">
-              <li><Check size={16} aria-hidden="true" /> Free with no daily limits</li>
-              <li><Check size={16} aria-hidden="true" /> PDF tools in one place</li>
-            </ul>
+          <p className="hero-label"><ShieldCheck size={17} aria-hidden="true" /> Private by design</p>
+          <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
+          <p className="hero-description">Edit, sign, merge, and split PDFs right in your browser. Your files are never uploaded.</p>
+          <div className="hero-actions">
+            <a href={editorUrl('editor')} className="hero-button">Open PDF editor <ArrowRight size={16} aria-hidden="true" /></a>
+            <a href="#pdf-tools" className="hero-browse">Browse tools <ArrowDown size={16} aria-hidden="true" /></a>
           </div>
-          <div className="privacy-art"><img src="./private-pdf.jpg" alt="" width={960} height={960} fetchPriority="high" /></div>
+          <ul className="hero-benefits" aria-label="Benefits">
+            <li><Check size={15} aria-hidden="true" /> Free with no daily limits</li>
+            <li><Check size={15} aria-hidden="true" /> PDF tools in one place</li>
+          </ul>
         </section>
 
         <section className="tools-section" id="pdf-tools" aria-labelledby="tools-heading">

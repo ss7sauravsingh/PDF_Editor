@@ -46,48 +46,57 @@ h1, h2, h3, p { margin: 0; }
 .header-editor:hover { background: var(--brand-tint); border-color: transparent; }
 
 .privacy-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: clamp(32px, 6vw, 90px);
-  padding-block: clamp(42px, 5vw, 68px);
+  margin-top: 20px;
+  padding: clamp(36px, 4.5vw, 58px) 16px clamp(38px, 5vw, 64px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 16%, #e7f0ebaa, #fffefa00 64%);
 }
 .hero-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 5px 10px;
+  border: 1px solid var(--brand-line);
+  border-radius: 20px;
+  background: #fffefa;
   color: var(--brand-accent);
   font-size: 13px;
   font-weight: 630;
 }
 .privacy-hero h1 {
-  font-size: clamp(38px, 5vw, 72px);
-  line-height: 1.01;
-  letter-spacing: -.072em;
+  font-size: clamp(39px, 6vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -.057em;
   font-weight: 690;
 }
-.privacy-hero h1 span { display: block; }
-.hero-description { max-width: 420px; margin-top: 20px; color: var(--brand-muted); font-size: 17px; line-height: 1.55; }
-.hero-button {
+.privacy-hero h1 span { display: block; color: var(--brand-accent); }
+.hero-description { max-width: 440px; margin-top: 16px; color: var(--brand-muted); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.hero-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 23px; }
+.hero-button, .hero-browse {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  margin-top: 24px;
-  padding: 0 17px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
   border-radius: 24px;
-  background: var(--brand-accent);
-  color: #fff;
   font-size: 14px;
   font-weight: 625;
 }
+.hero-button { background: var(--brand-accent); color: #fff; }
 .hero-button:hover { background: var(--brand-accent-hover); }
+.hero-browse { border: 1px solid var(--brand-line); background: #fffefa; }
+.hero-browse:hover { background: var(--brand-tint); }
 .hero-benefits {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 19px;
-  margin: 22px 0 0;
+  justify-content: center;
+  gap: 8px 18px;
+  margin: 19px 0 0;
   padding: 0;
   list-style: none;
   color: var(--brand-muted);
@@ -95,15 +104,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .hero-benefits li { display: flex; align-items: center; gap: 6px; }
 .hero-benefits svg { flex: none; color: var(--brand-accent); }
-.privacy-art {
-  aspect-ratio: 1.17;
-  overflow: hidden;
-  border-radius: 22px;
-  background: #eeece5;
-}
-.privacy-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.tools-section { border-top: 1px solid var(--brand-line); padding-top: 36px; scroll-margin-top: 16px; }
+.tools-section { border-top: 1px solid var(--brand-line); padding-top: 26px; scroll-margin-top: 16px; }
 .tools-section h2 { font-size: clamp(29px, 3.2vw, 42px); line-height: 1.1; letter-spacing: -.055em; font-weight: 680; }
 .category-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .category-list button {
@@ -201,7 +203,6 @@ h1, h2, h3, p { margin: 0; }
 
 @media (max-width: 900px) {
   .site-container { width: calc(100% - 44px); }
-  .privacy-hero { gap: 28px; }
   .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -209,13 +210,13 @@ h1, h2, h3, p { margin: 0; }
   .site-container { width: calc(100% - 32px); }
   .header-inner { min-height: 60px; }
   .site-header nav > a:first-child { display: none; }
-  .privacy-hero { grid-template-columns: 1fr; gap: 23px; padding-block: 34px; }
+  .privacy-hero { margin-top: 9px; padding: 31px 0 33px; }
   .privacy-hero h1 { font-size: clamp(38px, 9.9vw, 57px); }
   .hero-label { margin-bottom: 11px; }
   .hero-description { margin-top: 13px; font-size: 15px; }
-  .hero-button { margin-top: 17px; }
+  .hero-actions { margin-top: 18px; }
+  .hero-button, .hero-browse { padding-inline: 11px; font-size: 13px; }
   .hero-benefits { margin-top: 16px; }
-  .privacy-art { aspect-ratio: 1.5; border-radius: 14px; }
   .tools-section { padding-top: 24px; }
   .category-list { gap: 4px; margin-top: 12px; }
   .category-list button { min-height: 35px; padding: 0 8px; font-size: 12px; }
