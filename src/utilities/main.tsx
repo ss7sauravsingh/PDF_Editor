@@ -157,7 +157,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
       <input ref={input} type="file" accept={tool.accept} aria-label={office ? 'Choose a document file' : 'Choose a PDF file'} hidden onChange={event => {
         take(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ''
       }} />
-      {error && <p className="utility-error" role="alert">{error}</p>}
+      {error && !file && <p className="utility-error" role="alert">{error}</p>}
       {!file ? <section className={`pdf-tool-drop${dragging ? ' is-over' : ''}`} aria-label={`Drop a ${fileLabel} here`}>
         <span className="pdf-tool-drop-icon"><Icon size={30} aria-hidden="true" /></span>
         <h2>Drop a {fileLabel} here</h2>
@@ -172,7 +172,8 @@ function UtilityPage({ utility }: { utility: Utility }) {
           <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change {fileLabel}</button>
         </section>
         <section className="utility-card utility-output" aria-labelledby="utility-heading">
-          <h2 id="utility-heading">{result ? result.original ? 'Original is already smaller' : 'Download ready' : tool.title}</h2>
+          <h2 id="utility-heading">{result ? result.original ? 'Original is already smaller' : 'Download ready' : protect || unlock ? 'Password settings' : utility === 'compress-pdf' ? 'Compression settings' : 'Export options'}</h2>
+          {error && <p className="utility-error" role="alert">{error}</p>}
           {result ? <>
             <p className="utility-name">{result.name}</p>
             {utility === 'compress-pdf' && <p>{result.original ? 'This setting could not reduce the file further.' : `${fileSize(file.size)} → ${fileSize(result.blob.size)} · ${Math.round((1-result.blob.size/file.size)*100)}% smaller`}</p>}

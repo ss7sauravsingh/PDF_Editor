@@ -2,6 +2,7 @@
 .merge-queue, .merge-output { min-width: 0; border: 1px solid var(--brand-line); border-radius: 21px; }
 .merge-queue { background: #fffefa; padding: 18px; }
 .merge-output { background: var(--brand-stone); padding: 20px; display: grid; gap: 11px; }
+@media (min-width: 761px) { .merge-output { position: sticky; top: 83px; } }
 .merge-queue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .merge-layout h2 { font-size: 19px; letter-spacing: -.035em; }
 .merge-queue-head p { margin-top: 3px; }

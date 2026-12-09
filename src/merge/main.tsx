@@ -215,13 +215,19 @@ function Merge() {
           <p>{countLabel(files.length, 'file')} · {countLabel(totalPages, 'page')} · {fileSize(totalBytes)} input</p>
           {result ? <>
             <div className="merge-ready"><CheckCircle2 size={20} aria-hidden="true" /><span>{result.name}</span></div>
-            <button className="pdf-tool-primary" type="button" onClick={() => { void import('../core/files').then(({ download }) => download(result.name, result.blob, 'application/pdf')).catch(error => setErrors([errorText(error)])) }}><Download size={18} aria-hidden="true" /> Download merged PDF</button>
+            <div className="pdf-tool-dock is-pinned">
+              <span>{countLabel(totalPages, 'page')}</span>
+              <button className="pdf-tool-primary" type="button" onClick={() => { void import('../core/files').then(({ download }) => download(result.name, result.blob, 'application/pdf')).catch(error => setErrors([errorText(error)])) }}><Download size={18} aria-hidden="true" /> Download merged PDF</button>
+            </div>
             <button className="merge-clear" type="button" onClick={reset}>Merge more PDFs</button>
           </> : <form onSubmit={event => { event.preventDefault(); void save() }}>
             <label className="merge-name">Output file name<input value={filename} maxLength={180} disabled={Boolean(progress)} onChange={event => setFilename(event.target.value)} required /></label>
             {hasForms && <p className="merge-warning">Form fields keep their visible values and become read-only in the merged PDF.</p>}
             {signed && <label className="merge-warning merge-approve"><input type="checkbox" checked={approved} disabled={Boolean(progress)} onChange={event => setApproved(event.target.checked)} /> I have approval to combine these files. Existing certificate-based signatures will be invalidated or removed.</label>}
-            <button className="pdf-tool-primary" type="submit" disabled={Boolean(progress) || !canMerge}><FileStack size={18} aria-hidden="true" /> {progress || 'Merge and download'}</button>
+            <div className={`pdf-tool-dock${canMerge ? ' is-pinned' : ''}`}>
+              <span>{countLabel(totalPages, 'page')}</span>
+              <button className="pdf-tool-primary" type="submit" disabled={Boolean(progress) || !canMerge}><FileStack size={18} aria-hidden="true" /> {progress || 'Merge and download'}</button>
+            </div>
             {files.length === 1 && <p>Add one more PDF to merge.</p>}
           </form>}
         </section>

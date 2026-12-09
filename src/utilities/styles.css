@@ -23,5 +23,6 @@
 .utility-text { justify-self: start; min-height: 36px; padding: 3px 0; border: 0; background: transparent; color: var(--brand-accent); font-size: 13px; font-weight: 620; cursor: pointer; }
 .utility-text:hover { text-decoration: underline; }
 .utility-error { margin-bottom: 13px; padding: 10px 12px; background: #fff2ef; color: #8b342c; border-radius: 9px; overflow-wrap: anywhere; font-size: 13px; }
+.utility-output .utility-error { margin: 0; color: #8b342c; }
 @media (max-width: 760px) { .utility-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 380px) { .utility-card { padding: 10px; } .utility-file { gap: 7px; } .utility-file button { padding-inline: 8px; } }

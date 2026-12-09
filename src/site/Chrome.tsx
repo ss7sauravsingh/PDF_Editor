@@ -15,9 +15,9 @@ export function SiteHeader({ page }: { page: SitePage }) {
             PDF Ninjaa
           </a>
           <nav aria-label="Main navigation">
-            <a className="header-tools" href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>All tools</a>
+            <a className="header-tools" href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`} aria-label="All tools">Tools</a>
             <a href={`${home}about/`} aria-current={page === 'about' ? 'page' : undefined}>About</a>
-            <a href={`${home}edit-pdf/`} className="header-editor">Open editor <ArrowRight size={16} aria-hidden="true" /></a>
+            <a href={`${home}edit-pdf/`} className="header-editor" aria-label="Open editor"><span className="header-editor-label">Open editor</span><span className="header-editor-short">Editor</span><ArrowRight size={16} aria-hidden="true" /></a>
           </nav>
         </div>
       </header>

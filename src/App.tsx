@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Columns2, Copy, FilePlus2, FileText, FolderOpen, LayoutList, Maximize, Minus, MousePointer2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pipette, Plus, RotateCw, Save, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Columns2, Copy, FilePlus2, FileText, FolderOpen, LayoutList, Maximize, Minus, MousePointer2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pipette, Plus, RotateCw, Save, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Header, IconButton, Toolbar, Welcome } from './components/Chrome'
 import { ApplyDialog, AssetLibrary, CommentDialog, ExportDialog, Modal, PresetLibrary, TextDialog, assetItem, batchLayout, type ExportChoice } from './components/Dialogs'
 import { FormDialog } from './components/FormDialog'
@@ -77,7 +77,9 @@ export default function App() {
   const signed = [...currentSourceIds].some(id => sources[id]?.signed)
   const totals = [...currentSourceIds].reduce((sum, id) => sum + (sources[id]?.bytes.length ?? 0), 0)
   const viewport = continuous && pages.length ? pages.reduce((max, p) => { const size = pageSize(p.w, p.h, p.rotation); return { w: Math.max(max.w, size.w), h: Math.max(max.h, size.h) } }, { w: 0, h: 0 }) : page ? pageSize(page.w, page.h, page.rotation) : { w: 595, h: 842 }
-  const scale = zoom === 'width' ? Math.max(.25, Math.min(4, (workspaceSize.w - 68) / viewport.w)) : zoom === 'page' ? Math.max(.25, Math.min(1.6, (workspaceSize.w - 68) / viewport.w, (workspaceSize.h - 68) / viewport.h)) : zoom
+  const fitWidth = (workspaceSize.w - (compact ? 28 : 68)) / viewport.w
+  const fitHeight = (workspaceSize.h - (compact ? 44 : 68)) / viewport.h
+  const scale = zoom === 'width' ? Math.max(.25, Math.min(4, fitWidth)) : zoom === 'page' ? Math.max(.25, Math.min(1.6, fitWidth, fitHeight)) : zoom
   const showToast = (text: string, error = false) => setToast({ text, error })
   const report = (error: unknown) => showToast(error instanceof Error ? error.message : String(error), true)
   const closeDialog = () => setDialog('')
@@ -279,9 +281,9 @@ export default function App() {
     } finally { setLoading('') }
   }
   function choose(next: Tool) {
+    if (compact) closeWorkspacePanels()
     if (next === 'signature' || next === 'image') { setDialog(next); return }
     if (!page && next !== 'select' && next !== 'hand') { showToast('Open a PDF to use the editing tools.'); return }
-    if (compact && (isShape(next) || next === 'comment')) { setLeft(false); setRight(false) }
     setPlacement(undefined); setEyedropper(undefined); setEditor({ tool: next })
     if (next === 'replace') showToast('Click extracted text or drag a rectangle over an area.')
     if (next === 'whiteout') showToast('Whiteout only visually hides PDF content.')
@@ -299,10 +301,14 @@ export default function App() {
     if (compact) setLeft(false)
     setRight(true)
   }
-  function addItems(target: Page, items: Item[], openProperties = true) {
+  function closeWorkspacePanels() {
+    setLeft(false)
+    setRight(false)
+  }
+  function addItems(target: Page, items: Item[]) {
     editor.editPage(target.id, p => ({ ...p, items: [...p.items, ...items] }))
     setEditor({ active: target.id, selected: items.map(i => i.id), tool: 'select' }); setPlacement(undefined)
-    if (openProperties) showProperties()
+    if (!compact) showProperties()
   }
   function startPlacement(items: Item[]) {
     if (!page) { report('Open a PDF before placing an item.'); return }
@@ -326,13 +332,14 @@ export default function App() {
       setText({ page: target.id, item: itemAt(tool, p, { w, size: 16, text: tool === 'date' ? dateText() : '' }) }); setDialog('text'); return
     }
     if (tool === 'comment') {
+      setToast(undefined)
       const w = Math.min(24, target.w), h = Math.min(24, target.h)
       const position = { x: Math.min(p.x, target.w - w), y: Math.min(p.y, target.h - h) }
       setText({ page: target.id, item: itemAt('comment', position, { w, h }) })
       setDialog('comment')
       return
     }
-    if (isShape(tool)) addItems(target, [createShape(tool, p, shapeStyle, region, points)], !compact)
+    if (isShape(tool)) addItems(target, [createShape(tool, p, shapeStyle, region, points)])
     else if (region && ['whiteout', 'highlight', 'draw'].includes(tool)) addItems(target, [itemAt(tool as Item['kind'], region, { ...region, ...(points && tool === 'draw' ? { points: points.map(i => ({ x: (i.x - region.x) / region.w, y: (i.y - region.y) / region.h })) } : {}) })])
   }
   function textEdit(target: Page, item: Item) {
@@ -353,7 +360,7 @@ export default function App() {
         const height = Math.max(item.h, rows * (item.size ?? 16) * (item.lineHeight ?? 1.25) + 6)
         item = { ...item, y: Math.min(item.y, Math.max(0, target.h - height)), h: Math.min(target.h, height) }
       }
-      addItems(target, [item], !compact || item.kind !== 'comment')
+      addItems(target, [item])
     }
     closeDialog()
   }
@@ -537,7 +544,10 @@ export default function App() {
       else if (cmd && key === 'c' && selection.length) { e.preventDefault(); objectAction('copy') }
       else if (cmd && key === 'v' && page && clipboard.current.length) { e.preventDefault(); objectAction('duplicate', clipboard.current) }
       else if (cmd && key === 'd' && selection.length) { e.preventDefault(); objectAction('duplicate') }
-      else if (key === 'escape') { setMenu(undefined); setPlacement(undefined); setEyedropper(undefined); setEditor({ selected: [], tool: 'select' }) }
+      else if (key === 'escape') {
+        if (compact && (left || right)) { closeWorkspacePanels(); return }
+        setMenu(undefined); setPlacement(undefined); setEyedropper(undefined); setEditor({ selected: [], tool: 'select' })
+      }
       else if (['delete', 'backspace'].includes(key) && selection.length) { e.preventDefault(); objectAction('delete') }
       else if (key.startsWith('arrow') && selection.length && page) { e.preventDefault(); const offset = e.shiftKey ? 10 : 1; updateItems(page, selection.filter(i => !i.locked).map(i => ({ ...i, x: i.x + (key === 'arrowleft' ? -offset : key === 'arrowright' ? offset : 0), y: i.y + (key === 'arrowup' ? -offset : key === 'arrowdown' ? offset : 0) }))) }
       else if (!cmd && !e.altKey) { const next = ({ v: 'select', t: 'text', s: 'signature', h: 'highlight', w: 'whiteout' } as Record<string, Tool>)[key]; if (next) choose(next); if (key === '?') setDialog('help') }
@@ -563,33 +573,39 @@ export default function App() {
     else showToast('To merge several files, drop PDFs only.', true)
   }}>
     <Header name={name} dirty={dirty} canUndo={Boolean(editor.past.length)} canRedo={Boolean(editor.future.length)} open={openPicker} undo={editor.undo} redo={editor.redo} settings={() => setDialog('settings')} download={() => beginExport()} close={() => newDocument(resetWorkspace)} utilityStart={utilityStart} />
-    {!utilityStart && <Toolbar active={tool} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={showSearch} fill={openForm} useShape={selectShapeTool} />}
+    {!utilityStart && <Toolbar active={tool} compact={compact} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={() => { if (compact) closeWorkspacePanels(); showSearch() }} fill={openForm} useShape={selectShapeTool} />}
     <div className={`editor-layout ${page ? '' : 'empty-layout'} ${left ? '' : 'left-collapsed'} ${right ? '' : 'right-collapsed'}`}>
-      <aside className="left-panel" aria-label="Pages"><div className="sidebar-title">{left ? <><span>Pages {pages.length > 0 && <small>{pages.length}</small>}</span><IconButton icon={PanelLeftClose} label="Collapse pages" click={() => setLeft(false)} /></> : <IconButton icon={PanelLeftOpen} label="Expand pages" click={showPages} />}</div>
+      {compact && page && <div className="editor-mobile-document">
+        <button type="button" aria-label={left ? 'Collapse pages' : 'Expand pages'} aria-controls="editor-pages" aria-expanded={left} onClick={() => left ? setLeft(false) : showPages()}><LayoutList size={16} /> Pages</button>
+        <div className="editor-mobile-name" title={name}><span>{name}</span>{dirty && <i aria-label="Unsaved changes" />}</div>
+        <button type="button" className={selection.length ? 'has-selection' : ''} aria-label={right ? 'Collapse inspector' : 'Expand inspector'} aria-controls="editor-properties" aria-expanded={right} onClick={() => right ? setRight(false) : showProperties()}><SlidersHorizontal size={16} /> Properties</button>
+      </div>}
+      {compact && page && (left || right) && <button type="button" className="editor-drawer-scrim" aria-label="Dismiss workspace panel" onClick={closeWorkspacePanels} />}
+      <aside id="editor-pages" className="left-panel" aria-label="Pages"><div className="sidebar-title">{left ? <><span>Pages {pages.length > 0 && <small>{pages.length}</small>}</span><IconButton icon={PanelLeftClose} label={compact ? 'Close pages panel' : 'Collapse pages'} click={() => setLeft(false)} /></> : <IconButton icon={PanelLeftOpen} label="Expand pages" click={showPages} />}</div>
       {left && (pages.length ? <div className="pages-content"><ol className="thumbnails">{pages.map((p, n) => <Thumbnail page={p} sources={sources} key={p.id} index={n} active={p.id === active} onClick={() => { go(n); if (compact) setLeft(false) }} onMenu={e => { e.stopPropagation(); pageMenu(e, p, n) }} onReorder={movePage} />)}</ol><div className="page-actions"><IconButton icon={Plus} label="Add blank page" click={blank} /><IconButton icon={FilePlus2} label="Insert pages from another PDF" click={() => insertInput.current?.click()} /><IconButton icon={RotateCw} label="Rotate current page" click={() => page && editor.editPage(page.id, p => ({ ...p, rotation: (p.rotation + 90) % 360 }))} /><IconButton icon={Save} label="Save editable project" click={() => setDialog('save-project')} /></div></div> : <div className="empty-pages"><FileText size={23} strokeWidth={1.6} /><strong>No pages yet</strong><span>Open a PDF to see its pages.</span></div>)}</aside>
-      <main className={`workspace ${page ? 'has-document' : 'no-document'} ${dragging ? 'file-drag' : ''}`} aria-label="PDF workspace" tabIndex={page ? 0 : undefined} ref={workspace} onScroll={scrollPages}>
+      <main className={`workspace ${page ? 'has-document' : 'no-document'} ${dragging ? 'file-drag' : ''}`} aria-label="PDF workspace" tabIndex={page ? 0 : undefined} inert={compact && Boolean(page) && (left || right)} ref={workspace} onScroll={scrollPages}>
         {!page ? <Welcome launch={launch} open={openPicker} project={() => projectInput.current?.click()} /> : <>
           {(searchOpen || signed || placement || eyedropper) && <div className="workspace-banners">
           {searchOpen && <form className="search-strip" onSubmit={e => { e.preventDefault(); void runSearch() }}><Search size={16} /><input ref={searchInput} aria-label="Search PDF text" placeholder="Search document text" value={query} onChange={e => setQuery(e.target.value)} /><button className="secondary">Find</button><span>{searching ? 'Searching…' : matches.length ? `${hit + 1} / ${matches.length}` : ''}</span><IconButton icon={ArrowUp} label="Previous match" disabled={!matches.length} click={() => navigateHit(matches, hit - 1)} /><IconButton icon={ArrowDown} label="Next match" disabled={!matches.length} click={() => navigateHit(matches, hit + 1)} /><IconButton icon={X} label="Close search" click={dismissSearch} /></form>}
           {signed && <p className="warning compact">A certificate-based signature was detected. Get approval before altering an executed agreement.</p>}
           {placement && <div className="placement-banner"><MousePointer2 size={15} aria-hidden="true" /><span role="status">Click a page to place the {placement.length > 1 ? 'selection' : placement[0]?.kind === 'signature' ? 'signature' : 'image'}.</span><button className="text-button" onClick={() => setPlacement(undefined)}>Cancel</button></div>}
           {eyedropper && <div className="placement-banner"><Pipette size={15} aria-hidden="true" /><span role="status">Click a page to sample its background.</span><button className="text-button" onClick={() => setEyedropper(undefined)}>Cancel</button></div>}</div>}
-          <div className="page-deck">{shown.map((p, index) => <PageView key={p.id} page={p} number={continuous ? index + 1 : pageIndex + 1} sources={sources} scale={scale} active={p.id === active} tool={tool} selected={selected} snap={grid} grid={grid} shapeStyle={shapeStyle} search={matches[hit]?.page === p.id ? matches[hit] : undefined} placement={Boolean(placement)} sample={Boolean(eyedropper)} activate={() => activate(p.id)} select={ids => { setEditor({ selected: ids }); if (ids.length) showProperties() }} place={place} update={updateItems} textEdit={textEdit} onMenu={(e, i) => { e.preventDefault(); e.stopPropagation(); activate(p.id); const items = selection.some(x => x.id === i.id) ? selection : [i]; setEditor({ selected: items.map(x => x.id) }); setMenu({ x: e.clientX, y: e.clientY, entries: [['Copy','copy'],['Duplicate','duplicate'],['Bring to front','front'],['Send to back','back'],[i.locked ? 'Unlock' : 'Lock','lock'],['Delete','delete']].map(([label, action]) => ({ label, click: () => objectAction(action, items, p) })) }) }} />)}</div>
+          <div className="page-deck">{shown.map((p, index) => <PageView key={p.id} page={p} number={continuous ? index + 1 : pageIndex + 1} sources={sources} scale={scale} active={p.id === active} tool={tool} selected={selected} snap={grid} grid={grid} shapeStyle={shapeStyle} search={matches[hit]?.page === p.id ? matches[hit] : undefined} placement={Boolean(placement)} sample={Boolean(eyedropper)} activate={() => activate(p.id)} select={ids => { setEditor({ selected: ids }); if (ids.length && !compact) showProperties() }} place={place} update={updateItems} textEdit={textEdit} onMenu={(e, i) => { e.preventDefault(); e.stopPropagation(); activate(p.id); const items = selection.some(x => x.id === i.id) ? selection : [i]; setEditor({ selected: items.map(x => x.id) }); setMenu({ x: e.clientX, y: e.clientY, entries: [['Copy','copy'],['Duplicate','duplicate'],['Bring to front','front'],['Send to back','back'],[i.locked ? 'Unlock' : 'Lock','lock'],['Delete','delete']].map(([label, action]) => ({ label, click: () => objectAction(action, items, p) })) }) }} />)}</div>
         </>}
         {loading && <div className="workspace-overlay" role="status"><span className="spinner" />{loading}</div>}
         {dragging && <div className="workspace-overlay drop-overlay"><FolderOpen size={32} /> {utilityStart ? 'Drop files here' : 'Drop to open document'}</div>}
       </main>
-      <aside className="right-panel" aria-label="Inspector"><div className="sidebar-title">{right ? <><span>Properties</span><IconButton icon={PanelRightClose} label="Collapse inspector" click={() => setRight(false)} /></> : <IconButton icon={PanelRightOpen} label="Expand inspector" click={showProperties} />}</div>
+      <aside id="editor-properties" className="right-panel" aria-label="Inspector"><div className="sidebar-title">{right ? <><span>Properties</span><IconButton icon={PanelRightClose} label={compact ? 'Close properties panel' : 'Collapse inspector'} click={() => setRight(false)} /></> : <IconButton icon={PanelRightOpen} label="Expand inspector" click={showProperties} />}</div>
       {right && <Properties items={selection} patch={patchSelection} action={objectAction} copySignature={pages.length > 1 ? copySignatureToAllPages : undefined} apply={() => setDialog('apply')} help={() => setDialog('help')} sample={() => { setEditor({ tool: 'select' }); setEyedropper(selection[0]?.id) }} removeWhite={() => { const i = selection[0]; if (i?.src && page) void processImage(i.src, { white: true }).then(image => updateItems(page, [{ ...i, src: image.src }])).catch(report) }} textEdit={() => page && selection[0] && textEdit(page, selection[0])} />}</aside>
     </div>
-    {!utilityStart && <footer className="statusbar"><span className="status-meta">{name && totals > 0 && <span className="status-size">{fileSize(totals)}</span>}</span><div className="status-navigation"><IconButton icon={ChevronLeft} label="Previous page" disabled={pageIndex <= 0} click={() => go(pageIndex - 1)} /><span>Page {page ? <input key={pageIndex} aria-label="Go to page" type="number" min={1} max={pages.length} defaultValue={pageIndex + 1} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { if (Number.isFinite(e.target.valueAsNumber)) go(e.target.valueAsNumber - 1) }} /> : '—'} / {pages.length || '—'}</span><IconButton icon={ChevronRight} label="Next page" disabled={pageIndex < 0 || pageIndex === pages.length - 1} click={() => go(pageIndex + 1)} /><span className="status-divider" /><IconButton icon={Minus} label="Zoom out" disabled={!page} click={() => setZoom(Math.max(.25, scale / 1.2))} /><span className="zoom-display"><select aria-label="Zoom" value="current" title={zoom === 'page' ? 'Fit page' : zoom === 'width' ? 'Fit width' : 'Zoom level'} onChange={e => setZoom(e.target.value === 'page' || e.target.value === 'width' ? e.target.value : Number(e.target.value))} disabled={!page}><option value="current" disabled>{page ? percent(scale) : '—'}</option><option value="page">Fit page</option><option value="width">Fit width</option><option value="1">Actual size</option><option value=".25">25%</option><option value=".5">50%</option><option value="1.5">150%</option><option value="2">200%</option><option value="4">400%</option></select><ChevronDown size={12} /></span><IconButton icon={Plus} label="Zoom in" disabled={!page} click={() => setZoom(Math.min(4, scale * 1.2))} /><span className="status-divider" /><IconButton icon={continuous ? Columns2 : LayoutList} label={continuous ? 'Single page view' : 'Continuous scrolling'} disabled={!page} click={togglePageView} /><IconButton icon={Maximize} label="Toggle fullscreen" click={() => { void (document.fullscreenElement ? document.exitFullscreen() : app.current?.requestFullscreen())?.catch(report) }} /></div><IconButton icon={CircleHelp} label="Help and shortcuts" click={() => setDialog('help')} /></footer>}
+    {!utilityStart && <footer className="statusbar"><span className="status-meta">{name && totals > 0 && <span className="status-size">{fileSize(totals)}</span>}</span><div className="status-navigation"><IconButton icon={ChevronLeft} label="Previous page" disabled={pageIndex <= 0} click={() => go(pageIndex - 1)} /><span><span className="status-page-label">Page</span> {page ? <input key={pageIndex} aria-label="Go to page" type="number" min={1} max={pages.length} defaultValue={pageIndex + 1} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { if (Number.isFinite(e.target.valueAsNumber)) go(e.target.valueAsNumber - 1) }} /> : '—'} / {pages.length || '—'}</span><IconButton icon={ChevronRight} label="Next page" disabled={pageIndex < 0 || pageIndex === pages.length - 1} click={() => go(pageIndex + 1)} /><span className="status-divider" /><IconButton icon={Minus} label="Zoom out" disabled={!page} click={() => setZoom(Math.max(.25, scale / 1.2))} /><span className="zoom-display"><select aria-label="Zoom" value="current" title={zoom === 'page' ? 'Fit page' : zoom === 'width' ? 'Fit width' : 'Zoom level'} onChange={e => setZoom(e.target.value === 'page' || e.target.value === 'width' ? e.target.value : Number(e.target.value))} disabled={!page}><option value="current" disabled>{page ? percent(scale) : '—'}</option><option value="page">Fit page</option><option value="width">Fit width</option><option value="1">Actual size</option><option value=".25">25%</option><option value=".5">50%</option><option value="1.5">150%</option><option value="2">200%</option><option value="4">400%</option></select><ChevronDown size={12} /></span><IconButton icon={Plus} label="Zoom in" disabled={!page} click={() => setZoom(Math.min(4, scale * 1.2))} /><span className="status-divider" /><IconButton icon={continuous ? Columns2 : LayoutList} label={continuous ? 'Single page view' : 'Continuous scrolling'} disabled={!page} click={togglePageView} /><IconButton icon={Maximize} label="Toggle fullscreen" click={() => { void (document.fullscreenElement ? document.exitFullscreen() : app.current?.requestFullscreen())?.catch(report) }} /></div><IconButton icon={CircleHelp} label="Help and shortcuts" click={() => setDialog('help')} /></footer>}
     <input ref={pdfInput} aria-label="Open PDF file" type="file" accept={pdfFileTypes} hidden onChange={fileChange} />
     <input ref={projectInput} aria-label="Open project file" type="file" accept=".mouproject" hidden onChange={fileChange} />
     <input ref={insertInput} aria-label="Insert PDF file" type="file" accept={pdfFileTypes} multiple hidden onChange={e => { const files = takeFiles(e); if (page) mergeFiles(files, page.id) }} />
     <input ref={mergeInput} aria-label="Choose PDFs to merge" type="file" accept={pdfFileTypes} multiple hidden onChange={e => mergeFiles(takeFiles(e))} />
     <input ref={extractInput} aria-label="Choose a PDF to split" type="file" accept={pdfFileTypes} hidden onChange={e => fileChange(e, true)} />
     <input ref={photosInput} aria-label="Choose images to convert" type="file" accept={photoFileTypes} multiple hidden onChange={e => createPhotoDocument(takeFiles(e))} />
-    {menu && <div role="menu" className="context-menu" style={{ left: Math.max(4, Math.min(window.innerWidth - 200, menu.x)), top: Math.max(4, Math.min(window.innerHeight - 40 - menu.entries.length * 35, menu.y)) }}>{menu.entries.map(entry => <button role="menuitem" key={entry.label} onClick={() => { setMenu(undefined); entry.click() }}>{entry.label}</button>)}</div>}
+    {menu && <div role="menu" className="context-menu" style={{ left: Math.max(4, Math.min(window.innerWidth - 200, menu.x)), top: Math.max(4, Math.min(window.innerHeight - 40 - menu.entries.length * (compact ? 42 : 35), menu.y)) }}>{menu.entries.map(entry => <button role="menuitem" key={entry.label} onClick={() => { setMenu(undefined); entry.click() }}>{entry.label}</button>)}</div>}
     {(dialog === 'signature' || dialog === 'image') && <AssetLibrary key={dialog} initialKind={dialog} assets={assets} change={setAssets} close={closeDialog} canInsert={Boolean(page)} report={report} insert={asset => startPlacement([assetItem(asset, 0, 0)])} />}
     {formSource && <FormDialog key={formSource.id} source={formSource} close={closeDialog} apply={fillForm} />}
     {dialog === 'preset' && <PresetLibrary presets={presets} change={setPresets} selection={selection} assets={assets} canPlace={Boolean(page)} place={p => startPlacement(p.items)} close={closeDialog} report={report} />}

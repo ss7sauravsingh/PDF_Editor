@@ -3,7 +3,7 @@
 .pdf-tool-main {
   width: min(1000px, calc(100% - 64px));
   flex: 1;
-  padding-block: clamp(32px, 6vw, 72px) 44px;
+  padding-block: clamp(25px, 4.6vw, 58px) 40px;
 }
 .pdf-tool-back {
   display: inline-flex;
@@ -19,10 +19,10 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 20px 28px;
-  margin-block: 23px 28px;
+  margin-block: 20px 25px;
 }
 .pdf-tool-intro h1 {
-  font-size: clamp(42px, 6vw, 66px);
+  font-size: clamp(36px, 6vw, 62px);
   line-height: 1.02;
   letter-spacing: -.065em;
   font-weight: 690;
@@ -100,12 +100,34 @@
 .pdf-tool-preview canvas { position: absolute; visibility: hidden; max-width: 82%; max-height: 84%; box-shadow: 0 1px 3px #1b24212b; }
 .pdf-tool-preview canvas[data-ready] { visibility: visible; }
 .pdf-tool-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pdf-tool-dock { display: grid; }
+.pdf-tool-dock > span { display: none; }
 
 @media (max-width: 760px) {
   .pdf-tool-main { width: calc(100% - 32px); }
   .pdf-tool-intro { flex-direction: column; align-items: flex-start; }
+  .pdf-tool-main:has(.pdf-tool-dock.is-pinned) ~ .site-footer { margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .pdf-tool-dock.is-pinned {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    background: #fffefaf5;
+    border-top: 1px solid var(--brand-line);
+    box-shadow: 0 -3px 15px #1835260b;
+    backdrop-filter: blur(12px);
+  }
+  .pdf-tool-dock.is-pinned > span { display: block; color: var(--brand-muted); font-size: 13px; white-space: nowrap; }
 }
 @media (max-width: 460px) {
-  .pdf-tool-main { padding-top: 26px; }
-  .pdf-tool-intro { gap: 14px; margin-block: 19px 22px; }
+  .pdf-tool-main { padding-top: 19px; }
+  .pdf-tool-intro { gap: 10px; margin-block: 14px 18px; }
+  .pdf-tool-intro p { margin-top: 9px; font-size: 15px; }
+  .pdf-tool-drop { min-height: 248px; gap: 12px; }
+  .pdf-tool-drop-icon { width: 52px; height: 52px; border-radius: 15px; }
+  .pdf-tool-drop h2 { font-size: 21px; }
 }

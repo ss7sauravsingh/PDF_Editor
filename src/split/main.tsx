@@ -81,6 +81,7 @@ function Split() {
   }
   const selected = new Set(groups.flat())
   const archive = groups.length > 1
+  const canExport = groups.length > 0 && (!opened?.source.signed || approved)
   const flattened = opened?.source.hasForm && groups.length > 0 && selected.size !== 0 &&
     (archive || selected.size !== pageCount)
   const firstPreview = preview * previewCount
@@ -298,13 +299,19 @@ function Split() {
             {error && <p className="split-error" role="alert">{error}</p>}
             {result ? <>
               <div className="split-ready"><CheckCircle2 size={18} aria-hidden="true" /><span>{result.name}</span></div>
-              <button type="button" className="pdf-tool-primary" onClick={() => {
-                void import('../core/files').then(({ download }) => download(result.name, result.blob, result.blob.type)).catch(error => setError(errorText(error)))
-              }}><Download size={18} aria-hidden="true" /> Download again</button>
+              <div className="pdf-tool-dock is-pinned">
+                <span>{countLabel(selected.size, 'page')}</span>
+                <button type="button" className="pdf-tool-primary" onClick={() => {
+                  void import('../core/files').then(({ download }) => download(result.name, result.blob, result.blob.type)).catch(error => setError(errorText(error)))
+                }}><Download size={18} aria-hidden="true" /> Download again</button>
+              </div>
             </> : <>
-              <button type="button" className="pdf-tool-primary" disabled={busy || !groups.length || (opened.source.signed && !approved)} onClick={() => void save()}>
-                <Download size={18} aria-hidden="true" /> {progress || (archive ? 'Download ZIP' : 'Download PDF')}
-              </button>
+              <div className={`pdf-tool-dock${canExport ? ' is-pinned' : ''}`}>
+                <span>{countLabel(selected.size, 'page')}</span>
+                <button type="button" className="pdf-tool-primary" disabled={busy || !canExport} onClick={() => void save()}>
+                  <Download size={18} aria-hidden="true" /> {progress || (archive ? 'Download ZIP' : 'Download PDF')}
+                </button>
+              </div>
               {abortExport.current && <button type="button" className="split-text" onClick={() => abortExport.current?.abort()}>Cancel export</button>}
             </>}
           </section>

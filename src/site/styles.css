@@ -30,12 +30,21 @@ h1, h2, h3, p { margin: 0; }
 }
 .skip-link:focus { clip-path: none; transform: none; }
 
-.site-header { border-bottom: 1px solid var(--brand-line); }
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex: none;
+  border-bottom: 1px solid var(--brand-line);
+  background: #fffefaf2;
+  backdrop-filter: blur(14px);
+}
 .header-inner, .site-header nav, .wordmark, .header-editor { display: flex; align-items: center; }
 .header-inner { min-height: 68px; justify-content: space-between; gap: 16px; }
 .wordmark { width: fit-content; gap: 9px; font-size: 20px; letter-spacing: -.05em; font-weight: 675; white-space: nowrap; }
 .brand-mark { display: block; flex: none; }
 .site-header nav { gap: 24px; font-size: 13px; font-weight: 550; white-space: nowrap; }
+.site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .site-header nav a:hover, .site-header nav [aria-current="page"] { color: var(--brand-accent); }
 .header-editor {
   min-height: 39px;
@@ -45,6 +54,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 22px;
 }
 .header-editor:hover { background: var(--brand-tint); border-color: transparent; }
+.header-editor-short { display: none; }
 
 .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 26px; }
 .footer-brand { display: grid; gap: 4px; }
@@ -62,15 +72,17 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 620px) {
   .site-container { width: calc(100% - 32px); }
   .header-inner { min-height: 60px; }
-  .site-header nav { gap: 12px; }
-  .header-tools { display: none; }
+  .site-header nav { gap: 5px; }
+  .site-header nav a { justify-content: center; min-width: 40px; padding-inline: 4px; }
+  .site-header nav .header-editor { padding-inline: 10px; }
+  .header-editor-short { display: inline; }
+  .header-editor-label { display: none; }
 }
 
 @media (max-width: 380px) {
   .header-inner { gap: 8px; }
   .header-inner .wordmark { font-size: 17px; gap: 6px; }
   .header-inner .brand-mark { width: 28px; height: 28px; }
-  .site-header nav { gap: 10px; font-size: 12px; }
-  .header-editor { min-height: 36px; padding-inline: 9px; }
+  .site-header nav { gap: 2px; font-size: 12px; }
   .header-editor svg { display: none; }
 }

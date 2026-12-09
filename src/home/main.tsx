@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowDown, ArrowRight, ArrowUpDown, Check, FileCode2, FileImage, FilePenLine,
   Files, FileText, FileType2, Heart, ImagePlus, LockKeyhole, LockKeyholeOpen,
-  Minimize2, Presentation, Scissors, ShieldCheck, Sheet, Trash2,
+  Minimize2, Presentation, Scissors, Search, ShieldCheck, Sheet, Trash2, X,
   type LucideIcon,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
@@ -23,10 +23,11 @@ type Tool = {
   icon: LucideIcon
   launch?: EditorLaunch | 'editor'
   utility?: Utility
+  keywords?: string
 }
 
 const tools: Tool[] = [
-  { title: 'Edit PDF', description: 'Add text, signatures, images, and annotations.', category: 'Edit & Sign', icon: FilePenLine, launch: 'editor' },
+  { title: 'Edit PDF', description: 'Add text, signatures, images, and annotations.', category: 'Edit & Sign', icon: FilePenLine, launch: 'editor', keywords: 'editor annotate signing' },
   { title: 'Merge PDF', description: 'Combine multiple PDFs into one file.', category: 'Organize', icon: Files, launch: 'merge' },
   { title: 'Split & Extract Pages', description: 'Save selected pages or split them into separate PDFs.', category: 'Organize', icon: Scissors, launch: 'extract' },
   { title: 'Remove Pages', description: 'Delete unwanted pages and save a shorter PDF.', category: 'Organize', icon: Trash2, launch: 'remove' },
@@ -51,8 +52,10 @@ function ToolCard({ tool }: { tool: Tool }) {
       <span className="tool-card-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.8} /></span>
       {href ? <ArrowRight className="tool-arrow" size={18} aria-hidden="true" /> : <span className="tool-status">Coming soon</span>}
     </div>
-    <h3>{tool.title}</h3>
-    <p>{tool.description}</p>
+    <div className="tool-card-copy">
+      <h3>{tool.title}</h3>
+      <p>{tool.description}</p>
+    </div>
   </>
   return (
     <li>
@@ -65,36 +68,59 @@ function ToolCard({ tool }: { tool: Tool }) {
 
 function Home() {
   const [category, setCategory] = useState<Category>('All tools')
-  const visibleTools = category === 'All tools' ? tools : tools.filter(tool => tool.category === category)
+  const [search, setSearch] = useState('')
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const visibleTools = tools.filter(tool => {
+    const formats = tool.utility ? utilities[tool.utility].accept : ''
+    const label = `${tool.title} ${tool.description} ${tool.category} ${tool.keywords ?? ''} ${formats}`.toLowerCase()
+    return (category === 'All tools' || tool.category === category) && words.every(word => label.includes(word))
+  })
 
   return (
     <>
       <SiteHeader page="home" />
       <main id="main" className="site-container">
         <section className="privacy-hero" aria-labelledby="privacy-heading">
-          <p className="hero-label"><ShieldCheck size={17} aria-hidden="true" /> Private by design</p>
-          <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
-          <p className="hero-description">Edit, sign, merge, and split PDFs right in your browser. Your files are never uploaded.</p>
-          <div className="hero-actions">
-            <a href={editorUrl('editor')} className="hero-button">Open PDF editor <ArrowRight size={16} aria-hidden="true" /></a>
-            <a href="#pdf-tools" className="hero-browse">Browse tools <ArrowDown size={16} aria-hidden="true" /></a>
+          <div className="hero-copy">
+            <p className="hero-label"><ShieldCheck size={17} aria-hidden="true" /> Private by design</p>
+            <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
+            <p className="hero-description">Edit, sign, merge, and split PDFs right in your browser. Your files are never uploaded.</p>
+            <div className="hero-actions">
+              <a href={editorUrl('editor')} className="hero-button">Open PDF editor <ArrowRight size={16} aria-hidden="true" /></a>
+              <a href="#pdf-tools" className="hero-browse">Browse tools <ArrowDown size={16} aria-hidden="true" /></a>
+            </div>
+            <ul className="hero-benefits" aria-label="Benefits">
+              <li><Check size={16} aria-hidden="true" /> Free with no daily limits</li>
+              <li><Check size={16} aria-hidden="true" /> PDF tools in one place</li>
+            </ul>
           </div>
-          <ul className="hero-benefits" aria-label="Benefits">
-            <li><Check size={15} aria-hidden="true" /> Free with no daily limits</li>
-            <li><Check size={15} aria-hidden="true" /> PDF tools in one place</li>
-          </ul>
+          <picture className="hero-preview">
+            <source media="(min-width: 850px)" srcSet="./editor-preview.webp" />
+            <img src="./favicon.svg?v=3" width={960} height={680} alt="PDF Ninjaa editor displaying a sample agreement" />
+          </picture>
         </section>
 
         <section className="tools-section" id="pdf-tools" aria-labelledby="tools-heading">
-          <h2 id="tools-heading">PDF tools</h2>
+          <div className="tools-heading">
+            <h2 id="tools-heading">PDF tools</h2>
+            <div className="tool-search" role="search">
+              <Search size={19} aria-hidden="true" />
+              <input type="search" aria-label="Search PDF tools" placeholder="Search PDF tools" value={search} onChange={event => setSearch(event.target.value)} />
+              {search && <button type="button" aria-label="Clear tool search" onClick={() => setSearch('')}><X size={17} aria-hidden="true" /></button>}
+            </div>
+          </div>
           <div className="category-list" role="group" aria-label="Filter PDF tools">
             {categories.map(option => (
               <button type="button" key={option} aria-pressed={category === option} onClick={() => setCategory(option)}>{option}</button>
             ))}
           </div>
-          <ul className="tools-grid">
+          {(words.length > 0 || category !== 'All tools') && <p className="tool-count" role="status">{visibleTools.length} {visibleTools.length === 1 ? 'tool' : 'tools'} found</p>}
+          {visibleTools.length ? <ul className="tools-grid">
             {visibleTools.map(tool => <ToolCard key={tool.title} tool={tool} />)}
-          </ul>
+          </ul> : <div className="tools-empty">
+            <p>Try a different search or browse all tools.</p>
+            <button type="button" onClick={() => { setSearch(''); setCategory('All tools') }}>Show all tools</button>
+          </div>}
         </section>
 
         <section className="support-panel" aria-labelledby="support-heading">
