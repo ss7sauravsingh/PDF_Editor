@@ -83,7 +83,7 @@ function Home() {
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="site-header">
         <div className="site-container header-inner">
-          <a href="./" className="wordmark"><span className="brand-mark"><FileText size={20} aria-hidden="true" /></span>PDF Ninjaa</a>
+          <a href="./" className="wordmark"><img className="brand-mark" src="./favicon.svg?v=2" alt="" width={36} height={36} /><span>PDF <span className="wordmark-accent">Ninjaa</span></span></a>
           <nav aria-label="Main navigation">
             <a href="#pdf-tools">All tools</a>
             <a href={editorUrl('editor')} className="header-editor">Open editor <ArrowRight size={16} aria-hidden="true" /></a>

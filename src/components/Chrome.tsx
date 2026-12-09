@@ -16,7 +16,7 @@ export function IconButton({ icon: Icon, label, click, disabled, className = '' 
 
 export function Header({ name, dirty, canUndo, canRedo, open, undo, redo, settings, download, close }: { name: string; dirty: boolean; canUndo: boolean; canRedo: boolean; open: () => void; undo: () => void; redo: () => void; settings: () => void; download: () => void; close: () => void }) {
   return <header className="topbar">
-    <a className="brand" href="../" aria-label="PDF Ninjaa home"><span className="brand-icon"><FileText size={22} strokeWidth={1.9} /></span><span>PDF<span className="brand-gap"> Editor</span></span></a>
+    <a className="brand" href="../" aria-label="PDF Ninjaa home"><img className="brand-icon" src="../favicon.svg?v=2" alt="" width={34} height={34} /><span>PDF<span className="brand-gap"> Editor</span></span></a>
     <span className="top-divider" />
     <button type="button" className="header-open" onClick={open}><FolderOpen size={16} /> Open PDF</button>
     <div className="doc-title" title={name || 'No document open'}>{name && <><FileText size={15} /><span>{name}</span>{dirty && <i title="Unsaved changes" aria-label="Unsaved changes" />}</>}</div>

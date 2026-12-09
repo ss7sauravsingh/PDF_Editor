@@ -38,15 +38,8 @@ h1, h2, h3, p { margin: 0; }
 .header-inner, .site-header nav, .wordmark, .header-editor { display: flex; align-items: center; }
 .header-inner { min-height: 72px; justify-content: space-between; gap: 20px; }
 .wordmark { width: fit-content; gap: 10px; font-size: 21px; letter-spacing: -.05em; font-weight: 750; white-space: nowrap; }
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 9px;
-  color: white;
-  background: #315ed0;
-}
+.brand-mark { display: block; flex: none; }
+.wordmark-accent { color: #244bb8; }
 .site-header nav { gap: 24px; font-size: 14px; font-weight: 580; white-space: nowrap; }
 .site-header nav a:hover { color: var(--blue); }
 .header-editor { min-height: 40px; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; }
