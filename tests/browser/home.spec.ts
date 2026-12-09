@@ -8,7 +8,7 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await page.setViewportSize({ width: 390, height: 760 })
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Your PDFs stay on your device.' })).toBeVisible()
-  await expect(page.getByRole('article')).toHaveCount(4)
+  await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Donate', exact: true })).toBeDisabled()
   await expect(page.getByRole('heading', { name: 'PDF to Word', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)

@@ -27,6 +27,7 @@ The browser tests exercise the production build under `/PDF_Editor/`. Set `VERIF
 - Choose **Images to PDF** to turn JPG, PNG, or WebP files into an editable PDF with one image per page.
 - Choose **Compress PDF** to reduce file size with lossless or image compression. **PDF to JPG** exports one image or a ZIP for selected pages. **PDF to Text** extracts selectable text as UTF-8.
 - Choose **Protect PDF** to require a password with AES-256 encryption. **Unlock PDF** uses the current PDF password. These tools create new files on your device.
+- Use **Word to PDF**, **Excel to PDF**, **PowerPoint to PDF**, or **HTML to PDF** in a current Chrome or Edge release. The converters load an 80 MB LibreOffice WebAssembly engine on first use. Documents stay in the browser. The HTML tool uses saved files and embedded assets.
 - Scroll in the PDF workspace to read from one page to the next. Use the page-view button in the bottom bar to switch to single-page view.
 - Choose a tool, then click or drag on a page. Select an element to adjust its properties. Double-click text to edit it. Shift-click to select multiple elements. The Pages sidebar offers rotation, reordering, page insertion, duplication and extraction through selected-page export.
 - Choose **Find** in the toolbar to search a PDF's text. For a fillable PDF, choose **Fill form** to update its text fields, checkboxes and choices. Select **Apply changes** to preview the updated form. Undo and Redo also work for form changes.
@@ -50,3 +51,5 @@ Large PDFs and raster exports are subject to browser memory and canvas limits. T
 ## GitHub Pages
 
 The build emits a static `dist/` directory with relative URLs, the PDF worker and supporting PDF assets. No Node.js process is required to serve `dist/` after building. Push to GitHub, select **Settings → Pages → Build and deployment → GitHub Actions**, then run the **Build and deploy PDF Editor** workflow or push to `main`. Pages support for a private repository depends on the GitHub plan. Confirm the published site's visibility fits your organization before sharing it.
+
+The build prepares the pinned [LibreOffice WebAssembly engine](https://github.com/eze-paz/libreoffice-wasm/tree/v0.2.0), verifies its checksums, and serves it from the application's own origin. Run `npm run prepare:office` before using the document converters with the dev server.

@@ -1,8 +1,9 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Download, FileImage, FileText, LockKeyhole, LockKeyholeOpen, Minimize2, Upload } from 'lucide-react'
+import { Download, FileCode2, FileImage, FileText, FileType2, LockKeyhole, LockKeyholeOpen, Minimize2, Presentation, Sheet, Upload } from 'lucide-react'
 import '@fontsource-variable/inter'
-import { utilities, type Utility } from './catalog'
+import { isOfficeTool, utilities, type Utility } from './catalog'
+import { convertOffice, officeBrowserSupported } from './office'
 import type { PdfJob } from './pdf-worker'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
 import { PdfToolIntro } from '../site/PdfTool'
@@ -12,13 +13,16 @@ import '../site/pdf-tool.css'
 import './styles.css'
 
 type Output = { name: string; blob: Blob; original?: boolean }
-const icons = { 'compress-pdf': Minimize2, 'pdf-to-jpg': FileImage, 'pdf-to-text': FileText, 'protect-pdf': LockKeyhole, 'unlock-pdf': LockKeyholeOpen }
+const icons = {
+  'compress-pdf': Minimize2, 'pdf-to-jpg': FileImage, 'pdf-to-text': FileText,
+  'protect-pdf': LockKeyhole, 'unlock-pdf': LockKeyholeOpen,
+  'word-to-pdf': FileType2, 'excel-to-pdf': Sheet, 'powerpoint-to-pdf': Presentation, 'html-to-pdf': FileCode2,
+}
 const compression = [
   { id: 'lossless', name: 'Preserve quality', detail: 'Compress the PDF structure and leave image quality intact.' },
   { id: 'balanced', name: 'Balanced', detail: 'Optimize eligible images for a smaller file.' },
   { id: 'small', name: 'Smaller file', detail: 'Use stronger compression on eligible images.' },
 ] as const
-const limit = 300_000_000
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${(bytes / 1000).toFixed(1)} KB`
 
 function runPdfWorker(job: PdfJob, signal: AbortSignal) {
@@ -41,7 +45,11 @@ function runPdfWorker(job: PdfJob, signal: AbortSignal) {
 function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
   const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
+  const office = isOfficeTool(utility)
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
+  const allowed = !office || officeBrowserSupported()
+  const fileLimit = office ? 50 : 300
+  const fileLabel = office ? 'file' : 'PDF'
   const [file, setFile] = useState<File>()
   const [result, setResult] = useState<Output>()
   const [quality, setQuality] = useState<PdfJob['quality']>('balanced')
@@ -62,10 +70,14 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
 
   function take(files: File[]) {
-    if (operation.current || !files.length) return
+    if (operation.current || !files.length || !allowed) return
     setError('')
-    if (files.length !== 1) { setError('Choose one PDF at a time.'); return }
-    if (!files[0].size || files[0].size > limit) { setError('Choose a nonempty PDF up to 300 MB.'); return }
+    if (files.length !== 1) { setError(`Choose one ${fileLabel} at a time.`); return }
+    if (!files[0].size || files[0].size > fileLimit * 1_000_000) { setError(`Choose a nonempty ${fileLabel} up to ${fileLimit} MB.`); return }
+    if (office && !tool.accept.split(',').some(ext => files[0].name.toLowerCase().endsWith(ext))) {
+      setError('Choose one of the formats listed below the file picker.')
+      return
+    }
     setFile(files[0])
     setResult(undefined)
     setPages('')
@@ -96,9 +108,12 @@ function UtilityPage({ utility }: { utility: Utility }) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       start.signal.throwIfAborted()
-      if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-')) throw new Error('Choose a valid PDF file.')
+      if (!office && !new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-')) throw new Error('Choose a valid PDF file.')
       let output: Output
-      if (converting) {
+      if (office) {
+        setProgress('Loading the document engine and converting…')
+        output = await convertOffice(bytes, file.name, utility, start.signal)
+      } else if (converting) {
         const { convertPdf } = await import('./convertPdf')
         output = await convertPdf(bytes, file.name, utility, {
           pages, resolution, signal: start.signal,
@@ -139,20 +154,22 @@ function UtilityPage({ utility }: { utility: Utility }) {
       event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
     }} onDrop={drop}>
       <PdfToolIntro title={tool.title} description={tool.description} />
-      <input ref={input} type="file" accept={tool.accept} aria-label="Choose a PDF file" hidden onChange={event => {
+      <input ref={input} type="file" accept={tool.accept} aria-label={office ? 'Choose a document file' : 'Choose a PDF file'} hidden onChange={event => {
         take(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ''
       }} />
       {error && <p className="utility-error" role="alert">{error}</p>}
-      {!file ? <section className={`pdf-tool-drop${dragging ? ' is-over' : ''}`} aria-label="Drop a PDF here">
+      {!file ? <section className={`pdf-tool-drop${dragging ? ' is-over' : ''}`} aria-label={`Drop a ${fileLabel} here`}>
         <span className="pdf-tool-drop-icon"><Icon size={30} aria-hidden="true" /></span>
-        <h2>Drop a PDF here</h2>
-        <button className="pdf-tool-primary" type="button" onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose PDF</button>
-        <span>One PDF up to 300 MB</span>
+        <h2>Drop a {fileLabel} here</h2>
+        <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {fileLabel}</button>
+        <span>{allowed
+          ? office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`
+          : 'Open this converter in an up-to-date Chrome or Edge browser.'}</span>
       </section> : <div className="utility-layout">
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
           <div><h2 title={file.name}>{file.name}</h2><p>{fileSize(file.size)}</p></div>
-          <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change PDF</button>
+          <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change {fileLabel}</button>
         </section>
         <section className="utility-card utility-output" aria-labelledby="utility-heading">
           <h2 id="utility-heading">{result ? result.original ? 'Original is already smaller' : 'Download ready' : tool.title}</h2>
@@ -182,7 +199,9 @@ function UtilityPage({ utility }: { utility: Utility }) {
               {protect && passwordBytes > 127 && <p role="status">Use a password no longer than 127 UTF-8 bytes.</p>}
               {protect && <p>Keep a copy of the password. You’ll need it to open the protected file.</p>}
             </>}
-            {!converting && <p>Changing a PDF can invalidate an existing digital signature.</p>}
+            {office && <p>The first conversion downloads about 80 MB. Keep this tab open while it runs.</p>}
+            {utility === 'html-to-pdf' && <p>Export uses the saved HTML and local embedded assets. Remote assets and interactive scripts are excluded.</p>}
+            {!converting && !office && <p>Changing a PDF can invalidate an existing digital signature.</p>}
             <button type="submit" className="pdf-tool-primary" disabled={busy || !valid}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
             {busy && <><p role="status">{progress}</p><button type="button" className="utility-text" onClick={() => operation.current?.abort()}>Cancel</button></>}
           </form>}

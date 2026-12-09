@@ -91,3 +91,32 @@ test('protects and unlocks PDFs locally using the current password', async ({ pa
   expect(reopened.getPages().map(sheet => sheet.getRotation().angle)).toEqual([0,90])
   expect(network).toEqual([])
 })
+
+test('converts local Word, Excel, PowerPoint and HTML files with their text intact', async ({ page }) => {
+  test.setTimeout(150_000)
+  const requests: string[] = []
+  page.context().on('request', request => {
+    if (/^https?:/.test(request.url()) && (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET' || request.postData())) requests.push(request.url())
+  })
+  const samples = [
+    ['word-to-pdf', 'docx', 'Word conversion proof'],
+    ['excel-to-pdf', 'xlsx', 'Excel conversion proof'],
+    ['powerpoint-to-pdf', 'pptx', 'PowerPoint conversion proof'],
+    ['html-to-pdf', 'html', 'HTML conversion proof'],
+  ] as const
+  for (const [route, extension, content] of samples) {
+    await page.goto(`./${route}/`)
+    await page.getByLabel('Choose a document file').setInputFiles(`tests/fixtures/office/sample.${extension}`)
+    const pending = page.waitForEvent('download', { timeout: 55_000 })
+    await page.getByRole('button', { name: 'Convert to PDF', exact: true }).click()
+    const file = await pending
+    const pdf = await readFile((await file.path())!)
+    expect(file.suggestedFilename()).toBe('sample.pdf')
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(0)
+    await page.goto('./pdf-to-text/')
+    await choose(page, pdf)
+    const text = await download(page, 'Extract text')
+    expect(await readFile((await text.path())!, 'utf8')).toContain(content)
+  }
+  expect(requests).toEqual([])
+})

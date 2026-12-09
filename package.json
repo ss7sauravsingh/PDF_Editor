@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prepare:office": "node scripts/prepare-office.mjs",
+    "prebuild": "npm run prepare:office",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
