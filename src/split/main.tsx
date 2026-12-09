@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Download, FileText, Plus, Scissors, Upload, X } from 'lucide-react'
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Download, FileText, Maximize2, Plus, Scissors, Upload, X } from 'lucide-react'
 import '@fontsource-variable/inter'
 import { parsePages, uid, type Page } from '../core/model'
 import type { Source } from '../core/pdf'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
 import { PdfPreview, PdfToolIntro } from '../site/PdfTool'
+import { PageReader } from './PageReader'
 import '../theme.css'
 import '../site/styles.css'
 import '../site/pdf-tool.css'
@@ -60,6 +61,7 @@ function Split() {
   const [ranges, setRanges] = useState<Range[]>([])
   const [interval, setInterval] = useState('1')
   const [preview, setPreview] = useState(0)
+  const [readerPage, setReaderPage] = useState<number>()
   const [dragging, setDragging] = useState(false)
   const [progress, setProgress] = useState('')
   const [fileError, setFileError] = useState('')
@@ -114,6 +116,7 @@ function Split() {
       setRanges([makeRange('1')])
       setInterval('1')
       setPreview(0)
+      setReaderPage(undefined)
       setApproved(false)
       setResult(undefined)
       setError('')
@@ -270,14 +273,16 @@ function Split() {
             <div className="split-page-grid">{visible.map((page, offset) => {
               const index = firstPreview + offset
               const checked = mode !== 'fixed' && selected.has(index)
-              const contents = <>
-                <PdfPreview source={opened.source} pageNumber={index + 1} maxWidth={190} maxHeight={215} />
-                <span>Page {index + 1}</span>
-                {checked && <span className="split-check"><Check size={14} aria-hidden="true" /></span>}
-              </>
-              return mode === 'extract' ?
-                <button type="button" key={page.id} className="split-page" aria-pressed={checked} disabled={busy} onClick={() => togglePage(index)}>{contents}</button> :
-                <div key={page.id} className={`split-page${checked ? ' is-included' : ''}`}>{contents}</div>
+              return <div key={page.id} className={`split-page${checked ? ' is-included' : ''}`}>
+                <button type="button" className="split-preview-button" aria-haspopup="dialog" aria-label={`Preview page ${index + 1}`} title={`Preview page ${index + 1}`} disabled={busy} onClick={() => setReaderPage(index)}>
+                  <PdfPreview source={opened.source} pageNumber={index + 1} maxWidth={190} maxHeight={215} />
+                  <Maximize2 className="split-preview-icon" size={15} aria-hidden="true" />
+                </button>
+                {mode === 'extract' ?
+                  <button type="button" className="split-page-select" aria-pressed={checked} disabled={busy} onClick={() => togglePage(index)}>
+                    <span>Page {index + 1}</span><span className="split-page-tick" aria-hidden="true">{checked && <Check size={12} />}</span>
+                  </button> : <span className="split-page-number">Page {index + 1}</span>}
+              </div>
             })}</div>
             {pageCount > previewCount && <nav className="split-pagination" aria-label="Page previews">
               <button type="button" className="split-icon" aria-label="Previous previews" disabled={!preview || busy} onClick={() => setPreview(value => value - 1)}><ChevronLeft size={18} /></button>
@@ -306,6 +311,11 @@ function Split() {
         </div>
       </>}
     </main>
+    {opened && readerPage !== undefined && <PageReader
+      source={opened.source} pages={opened.pages} index={readerPage}
+      setIndex={setReaderPage} close={() => setReaderPage(undefined)}
+      selected={selected.has(readerPage)} toggle={mode === 'extract' ? () => togglePage(readerPage) : undefined}
+    />}
     <SiteFooter page="tool" />
   </>
 }

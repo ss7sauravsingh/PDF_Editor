@@ -359,6 +359,50 @@ test('extracts pages visually and splits custom and fixed ranges locally', async
   expect(outbound).toEqual([])
 })
 
+test('reads and zooms full-size split previews across thumbnail groups', async ({ page }, info) => {
+  await page.goto('./split-pdf/')
+  await page.getByLabel('Choose a PDF to split').setInputFiles({
+    name: 'Long document.pdf', mimeType: 'application/pdf', buffer: await fixture(25),
+  })
+  const thumbnail = page.getByRole('button', { name: 'Preview page 2', exact: true })
+  await thumbnail.click()
+  const reader = page.getByRole('dialog', { name: 'Page preview' })
+  const canvas = reader.getByRole('img', { name: 'Rendered page 2' })
+  await expect(canvas).toHaveAttribute('data-ready', 'true')
+  const original = (await canvas.boundingBox())!.width
+  expect(original).toBeGreaterThan(500)
+  await expect(reader.getByRole('button', { name: 'Select page', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await page.screenshot({ path: info.outputPath('reader-desktop.png') })
+  await reader.getByRole('button', { name: 'Zoom in', exact: true }).click()
+  await expect(canvas).toHaveAttribute('data-ready', 'true')
+  expect((await canvas.boundingBox())!.width).toBeGreaterThan(original * 1.2)
+  await expect(reader.getByLabel('Zoom level')).toHaveText('125%')
+
+  await reader.getByLabel('Go to page').fill('22')
+  await reader.getByRole('button', { name: 'Go', exact: true }).click()
+  await reader.getByRole('button', { name: 'Next page', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(reader.getByRole('img', { name: 'Rendered page 23' })).toHaveAttribute('data-ready', 'true')
+  await reader.getByRole('button', { name: 'Select page', exact: true }).click()
+  await expect(reader.getByRole('button', { name: 'Selected', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(reader).toHaveCount(0)
+  await expect(thumbnail).toBeFocused()
+  await expect(page.getByLabel('Page numbers')).toHaveValue('23')
+  await page.getByRole('button', { name: 'Next previews' }).click()
+  await expect(page.getByRole('button', { name: 'Page 23', exact: true })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.getByRole('radio', { name: 'Custom ranges' }).check()
+  await page.getByRole('button', { name: 'Preview page 23', exact: true }).click()
+  await expect(reader.getByRole('img', { name: 'Rendered page 23' })).toHaveAttribute('data-ready', 'true')
+  expect((await reader.boundingBox())!.width).toBe(320)
+  await expect(reader.getByRole('button', { name: 'Select page', exact: true })).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('reader-mobile.png') })
+  await reader.getByRole('button', { name: 'Close preview' }).click()
+  await expect(reader).toHaveCount(0)
+})
+
 test('converts JPG and PNG images on a phone-sized screen without uploading the images', async ({ page }) => {
   const outbound: string[] = []
   page.on('request', request => {
