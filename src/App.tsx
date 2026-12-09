@@ -281,6 +281,7 @@ export default function App() {
   function choose(next: Tool) {
     if (next === 'signature' || next === 'image') { setDialog(next); return }
     if (!page && next !== 'select' && next !== 'hand') { showToast('Open a PDF to use the editing tools.'); return }
+    if (compact && (isShape(next) || next === 'comment')) { setLeft(false); setRight(false) }
     setPlacement(undefined); setEyedropper(undefined); setEditor({ tool: next })
     if (next === 'replace') showToast('Click extracted text or drag a rectangle over an area.')
     if (next === 'whiteout') showToast('Whiteout only visually hides PDF content.')
@@ -298,9 +299,10 @@ export default function App() {
     if (compact) setLeft(false)
     setRight(true)
   }
-  function addItems(target: Page, items: Item[]) {
+  function addItems(target: Page, items: Item[], openProperties = true) {
     editor.editPage(target.id, p => ({ ...p, items: [...p.items, ...items] }))
-    setEditor({ active: target.id, selected: items.map(i => i.id), tool: 'select' }); setPlacement(undefined); showProperties()
+    setEditor({ active: target.id, selected: items.map(i => i.id), tool: 'select' }); setPlacement(undefined)
+    if (openProperties) showProperties()
   }
   function startPlacement(items: Item[]) {
     if (!page) { report('Open a PDF before placing an item.'); return }
@@ -330,11 +332,12 @@ export default function App() {
       setDialog('comment')
       return
     }
-    if (isShape(tool)) addItems(target, [createShape(tool, p, shapeStyle, region, points)])
+    if (isShape(tool)) addItems(target, [createShape(tool, p, shapeStyle, region, points)], !compact)
     else if (region && ['whiteout', 'highlight', 'draw'].includes(tool)) addItems(target, [itemAt(tool as Item['kind'], region, { ...region, ...(points && tool === 'draw' ? { points: points.map(i => ({ x: (i.x - region.x) / region.w, y: (i.y - region.y) / region.h })) } : {}) })])
   }
   function textEdit(target: Page, item: Item) {
     if ((!isText(item) && item.kind !== 'comment') || item.locked) return
+    if (compact && item.kind === 'comment') setRight(false)
     setText({ page: target.id, item })
     setDialog(item.kind === 'comment' ? 'comment' : 'text')
   }
@@ -350,7 +353,7 @@ export default function App() {
         const height = Math.max(item.h, rows * (item.size ?? 16) * (item.lineHeight ?? 1.25) + 6)
         item = { ...item, y: Math.min(item.y, Math.max(0, target.h - height)), h: Math.min(target.h, height) }
       }
-      addItems(target, [item])
+      addItems(target, [item], !compact || item.kind !== 'comment')
     }
     closeDialog()
   }

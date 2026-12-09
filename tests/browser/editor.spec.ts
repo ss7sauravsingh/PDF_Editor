@@ -312,6 +312,24 @@ test('keeps the document and page controls usable on a narrow screen', async ({ 
   await page.getByRole('button', { name: 'Page 2', exact: true }).click()
   await expect(page.getByLabel('Go to page')).toHaveValue('2')
   await expect(page.getByRole('button', { name: 'Expand pages' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Expand inspector' }).click()
+  await page.getByRole('button', { name: 'Shapes', exact: true }).click()
+  const shapes = page.getByRole('dialog', { name: 'Shapes and style' })
+  await shapes.getByRole('button', { name: 'Star', exact: true }).click()
+  await shapes.getByRole('button', { name: 'Use shape' }).click()
+  await expect(page.getByRole('button', { name: 'Expand inspector' })).toBeVisible()
+  await clickPage(page, .30, .27)
+  await expect(currentPage(page).locator('.object-target[title="star"]')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Expand inspector' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add comment', exact: true }).click()
+  await clickPage(page, .66, .45)
+  const add = page.getByRole('dialog', { name: 'Add comment' })
+  await add.getByRole('textbox', { name: 'Comment' }).fill('Narrow-screen note')
+  await add.getByRole('button', { name: 'Save comment' }).click()
+  await currentPage(page).getByRole('button', { name: 'Edit page comment' }).click()
+  await expect(page.getByRole('dialog', { name: 'Edit comment' }).getByRole('textbox', { name: 'Comment' })).toHaveValue('Narrow-screen note')
 })
 
 test('edits a 20-page PDF and reopens a local project without sending document data', async ({ page }, info) => {
