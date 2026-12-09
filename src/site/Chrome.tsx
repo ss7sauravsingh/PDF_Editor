@@ -17,7 +17,7 @@ export function SiteHeader({ page }: { page: SitePage }) {
           <nav aria-label="Main navigation">
             <a className="header-tools" href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`} aria-label="All tools">Tools</a>
             <a href={`${home}about/`} aria-current={page === 'about' ? 'page' : undefined}>About</a>
-            <a href={`${home}edit-pdf/`} className="header-editor" aria-label="Open editor"><span className="header-editor-label">Open editor</span><span className="header-editor-short">Editor</span><ArrowRight size={16} aria-hidden="true" /></a>
+            <a href={`${home}edit-pdf/`} className="header-editor" aria-label="Open editor" data-analytics-tool={page === 'home' ? 'Edit PDF' : undefined}><span className="header-editor-label">Open editor</span><span className="header-editor-short">Editor</span><ArrowRight size={16} aria-hidden="true" /></a>
           </nav>
         </div>
       </header>
@@ -31,9 +31,12 @@ export function SiteFooter({ page }: { page: SitePage }) {
     <footer className="site-container site-footer">
       <div className="footer-brand">
         <a href={home} className="wordmark">PDF Ninjaa</a>
-          <small>Designed by <a className="footer-credit" href={`${home}about/`}>Saurav Singh</a></small>
+        <small>Designed by <a className="footer-credit" href={`${home}about/`}>Saurav Singh</a></small>
       </div>
-      <a className="footer-tools" href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>All PDF tools</a>
+      <nav className="footer-nav" aria-label="Footer navigation">
+        <a className="footer-tools" href={`${home}privacy/`}>Privacy choices</a>
+        <a className="footer-tools" href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>All PDF tools</a>
+      </nav>
     </footer>
   )
 }

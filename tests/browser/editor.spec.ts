@@ -492,7 +492,7 @@ test('edits a 20-page PDF and reopens a local project without sending document d
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
   await page.goto('./edit-pdf/')
-  await expect(page).toHaveTitle('PDF Editor')
+  await expect(page).toHaveTitle('Free PDF Editor | Edit & Sign PDFs | PDF Ninjaa')
   await expect(page.getByRole('heading', { name: 'PDF Editor' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('welcome.png') })
   await upload(page, 20)

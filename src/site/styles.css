@@ -62,6 +62,7 @@ h1, h2, h3, p { margin: 0; }
 .footer-credit { color: var(--brand-ink); font-weight: 645; }
 .footer-credit:hover { color: var(--brand-accent); text-decoration: underline; }
 .site-footer .wordmark { font-size: 15px; }
+.footer-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; }
 .footer-tools { font-size: 12px; color: var(--brand-muted); }
 .footer-tools:hover { color: var(--brand-accent); }
 

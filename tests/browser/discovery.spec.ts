@@ -1,0 +1,88 @@
+import { expect, test } from '@playwright/test'
+
+test('the sitemap lists the canonical public pages and the directory links work without JavaScript', async ({ browser, baseURL, request }) => {
+  const sitemap = await request.get('./sitemap.xml')
+  expect(sitemap.ok()).toBeTruthy()
+  const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url)
+  expect(urls.length).toBeGreaterThan(10)
+  expect(new Set(urls).size).toBe(urls.length)
+  expect(await (await request.get('./robots.txt')).text()).toContain('Sitemap: https://pdfninjaa.com/sitemap.xml')
+  for (const url of urls) {
+    const path = new URL(url).pathname
+    expect(url).toBe(`https://pdfninjaa.com${path}`)
+    expect(path.endsWith('/')).toBeTruthy()
+    const response = await request.get(`.${path}`)
+    expect(response.ok()).toBeTruthy()
+    const html = await response.text()
+    expect(html).toContain(`<link rel="canonical" href="${url}"`)
+    expect(html).toContain(`<meta property="og:url" content="${url}"`)
+    expect(html).toContain('<h1>')
+  }
+
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false })
+  try {
+    const page = await context.newPage()
+    await page.goto('./')
+    await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content', /.+/)
+    await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Compress PDF', exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'PDF Editor', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'PDF Editor', exact: true })).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test('homepage analytics is opt-in and never loads in the PDF editor', async ({ page, context }) => {
+  const requests: string[] = []
+  await context.route('https://www.googletagmanager.com/**', route => {
+    requests.push(route.request().url())
+    return route.fulfill({ contentType: 'application/javascript', body: '' })
+  })
+
+  await page.goto('./')
+  const consent = page.getByRole('region', { name: 'Optional analytics' })
+  await expect(consent).toBeVisible()
+  await expect(page.locator('script[src*="googletagmanager.com"]')).toHaveCount(0)
+  await consent.getByRole('button', { name: 'Decline analytics' }).click()
+  await page.reload()
+  await expect(consent).toHaveCount(0)
+  expect(requests).toHaveLength(0)
+
+  await page.getByRole('link', { name: 'Privacy choices' }).click()
+  await expect(page.getByRole('status')).toHaveText('Analytics is off in this browser.')
+  await page.getByRole('button', { name: 'Allow analytics' }).click()
+  await expect(page.getByRole('status')).toHaveText('Analytics is on in this browser.')
+  expect(requests).toHaveLength(0)
+
+  const homepage = await context.newPage()
+  await homepage.goto('./?example=private-filename.pdf#password-example')
+  await expect.poll(() => requests.length).toBe(1)
+  expect(new URL(homepage.url()).search).toBe('')
+  expect(requests[0]).toContain('G-5K0LKQKSVX')
+  const editorLink = homepage.getByRole('link', { name: 'Edit PDF', exact: true })
+  await editorLink.evaluate(link => {
+    link.addEventListener('click', event => event.preventDefault())
+  })
+  await editorLink.click()
+  const commands = await homepage.evaluate(() => {
+    const globals = window as Window & { dataLayer?: IArguments[] }
+    return globals.dataLayer?.map(command => Array.from(command))
+  })
+  expect(commands).toEqual(expect.arrayContaining([
+    ['event', 'page_view', expect.objectContaining({ page_location: 'https://pdfninjaa.com/', page_referrer: '' })],
+    ['event', 'tool_open', expect.objectContaining({ tool_name: 'Edit PDF' })],
+  ]))
+
+  const editor = await context.newPage()
+  await editor.goto('./edit-pdf/?example=private-filename.pdf#password-example')
+  await expect(editor.locator('script[src*="googletagmanager.com"]')).toHaveCount(0)
+  expect(requests).toHaveLength(1)
+
+  await context.addCookies([{ name: '_ga', value: 'test', domain: new URL(homepage.url()).hostname, path: '/' }])
+  await page.getByRole('button', { name: 'Decline analytics' }).click()
+  await expect.poll(() => homepage.evaluate(() => Reflect.get(window, 'ga-disable-G-5K0LKQKSVX'))).toBe(true)
+  expect((await context.cookies()).some(cookie => cookie.name === '_ga')).toBeFalsy()
+  await homepage.reload()
+  await expect(homepage.locator('script[src*="googletagmanager.com"]')).toHaveCount(0)
+})

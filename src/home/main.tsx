@@ -60,7 +60,7 @@ function ToolCard({ tool }: { tool: Tool }) {
   return (
     <li>
       {href
-        ? <a className="tool-card tool-card-link" href={href} aria-label={tool.title}>{contents}</a>
+        ? <a className="tool-card tool-card-link" href={href} aria-label={tool.title} data-analytics-tool={tool.title}>{contents}</a>
         : <article className="tool-card tool-card-planned">{contents}</article>}
     </li>
   )
@@ -86,7 +86,7 @@ function Home() {
             <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
             <p className="hero-description">Edit, sign, merge, and split PDFs right in your browser. Your files are never uploaded.</p>
             <div className="hero-actions">
-              <a href={editorUrl('editor')} className="hero-button">Open PDF editor <ArrowRight size={16} aria-hidden="true" /></a>
+              <a href={editorUrl('editor')} className="hero-button" data-analytics-tool="Edit PDF">Open PDF editor <ArrowRight size={16} aria-hidden="true" /></a>
               <a href="#pdf-tools" className="hero-browse">Browse tools <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
             <ul className="hero-benefits" aria-label="Benefits">
