@@ -11,6 +11,7 @@ import '@fontsource/noto-sans-devanagari/400.css'
 import '@fontsource/noto-sans-devanagari/700.css'
 import App from './App'
 import './font-faces.css'
+import './theme.css'
 import './styles.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

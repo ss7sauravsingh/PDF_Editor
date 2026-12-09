@@ -3,11 +3,12 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowDown, ArrowRight, ArrowUpDown, Check, FileCode2, FileImage, FilePenLine,
   Files, FileText, FileType2, Heart, ImagePlus, LockKeyhole, LockKeyholeOpen,
-  Minimize2, PanelTop, Presentation, Scissors, ShieldCheck, Sheet, Trash2,
+  Minimize2, Presentation, Scissors, ShieldCheck, Sheet, Trash2,
   type LucideIcon,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import { editorUrl, type EditorLaunch } from '../editorLaunch'
+import '../theme.css'
 import './styles.css'
 
 const categories = ['All tools', 'Edit & Sign', 'Organize', 'Optimize', 'Convert to PDF', 'Convert from PDF', 'Security'] as const
@@ -38,23 +39,6 @@ const tools: Tool[] = [
   { title: 'Unlock PDF', description: 'Use the current password to save an unlocked copy.', category: 'Security', icon: LockKeyholeOpen },
 ]
 
-function PrivacyIllustration() {
-  return (
-    <div className="privacy-art" aria-hidden="true">
-      <div className="art-orbit" />
-      <div className="art-browser">
-        <div className="art-browser-bar"><i /><i /><i /></div>
-        <div className="art-sheet-back" />
-        <div className="art-sheet">
-          <FileText size={76} strokeWidth={1.3} />
-          <span>PDF</span>
-        </div>
-        <div className="art-lock"><LockKeyhole size={30} strokeWidth={2.2} /></div>
-      </div>
-    </div>
-  )
-}
-
 function ToolCard({ tool }: { tool: Tool }) {
   const Icon = tool.icon
   const contents = <>
@@ -83,7 +67,7 @@ function Home() {
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="site-header">
         <div className="site-container header-inner">
-          <a href="./" className="wordmark"><img className="brand-mark" src="./favicon.svg?v=2" alt="" width={36} height={36} /><span>PDF <span className="wordmark-accent">Ninjaa</span></span></a>
+          <a href="./" className="wordmark"><img className="brand-mark" src="./favicon.svg?v=3" alt="" width={34} height={34} />PDF Ninjaa</a>
           <nav aria-label="Main navigation">
             <a href="#pdf-tools">All tools</a>
             <a href={editorUrl('editor')} className="header-editor">Open editor <ArrowRight size={16} aria-hidden="true" /></a>
@@ -93,16 +77,16 @@ function Home() {
       <main id="main" className="site-container">
         <section className="privacy-hero" aria-labelledby="privacy-heading">
           <div className="hero-copy">
-            <p className="hero-label"><ShieldCheck size={17} aria-hidden="true" /> Browser-based PDF tools</p>
+            <p className="hero-label"><ShieldCheck size={18} aria-hidden="true" /> Private by design</p>
             <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
-            <p className="hero-description">Edit, sign, merge, split, and convert PDFs right in your browser. Your files are never uploaded.</p>
+            <p className="hero-description">Edit, sign, and organize PDFs in your browser. Your files are never uploaded.</p>
             <a href="#pdf-tools" className="hero-button">Explore PDF tools <ArrowDown size={18} aria-hidden="true" /></a>
             <ul className="hero-benefits" aria-label="Benefits">
               <li><Check size={16} aria-hidden="true" /> Free with no daily limits</li>
               <li><Check size={16} aria-hidden="true" /> PDF tools in one place</li>
             </ul>
           </div>
-          <PrivacyIllustration />
+          <div className="privacy-art"><img src="./private-pdf.jpg" alt="" width={960} height={960} fetchPriority="high" /></div>
         </section>
 
         <section className="tools-section" id="pdf-tools" aria-labelledby="tools-heading">
@@ -134,7 +118,7 @@ function Home() {
           <a href="./" className="wordmark">PDF Ninjaa</a>
           <small>Designed by <strong>Saurav Singh</strong></small>
         </div>
-        <span><PanelTop size={15} aria-hidden="true" /> Files processed in your browser</span>
+        <a className="footer-tools" href="#pdf-tools">All PDF tools</a>
       </footer>
     </>
   )
