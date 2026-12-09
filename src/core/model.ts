@@ -1,13 +1,15 @@
 export type Point = { x: number; y: number }
 export type Box = Point & { w: number; h: number }
-export type Kind = 'text' | 'signature' | 'stamp' | 'image' | 'whiteout' | 'redact' | 'highlight' | 'draw' | 'rectangle' | 'line' | 'check' | 'cross' | 'date' | 'note'
+export const shapeKinds = ['rectangle', 'ellipse', 'line', 'arrow', 'polyline', 'pentagon', 'cloud', 'star', 'cross', 'check'] as const
+export type ShapeKind = typeof shapeKinds[number]
+export type Kind = 'text' | 'signature' | 'stamp' | 'image' | 'whiteout' | 'redact' | 'highlight' | 'draw' | ShapeKind | 'date' | 'note' | 'comment'
 export type Tool = Exclude<Kind, 'redact' | 'stamp'> | 'select' | 'hand' | 'replace'
 export type Item = Box & {
   id: string; kind: Kind; angle: number; opacity: number; color: string; background?: string;
   text?: string; original?: string; permanent?: boolean; src?: string; font?: string; size?: number;
   bold?: boolean; italic?: boolean; underline?: boolean; align?: 'left' | 'center' | 'right';
   lineHeight?: number; letterSpacing?: number; points?: Point[]; locked?: boolean;
-  aspect?: boolean; group?: string; review?: boolean;
+  aspect?: boolean; group?: string; review?: boolean; stroke?: boolean;
 }
 export type Page = { id: string; source?: string; index: number; w: number; h: number; rotation: number; reviewed?: boolean; items: Item[] }
 export type Audit = { id: string; label: string; done: boolean }
@@ -19,11 +21,15 @@ export const uid = () => crypto.randomUUID()
 export const newSheet = (pages: Page[]): Sheet => ({ pages, audit: [] })
 export const isText = (item: Item) => ['text', 'date', 'note'].includes(item.kind)
 export const isPermanent = (item: Item) => item.kind === 'redact' || Boolean(item.permanent)
+export const isShape = (kind: string): kind is ShapeKind => shapeKinds.some(shape => shape === kind)
+export const canFillShape = (kind: ShapeKind) => ['rectangle', 'ellipse', 'pentagon', 'cloud', 'star'].includes(kind)
+export type ShapeStyle = Pick<Item, 'color' | 'background' | 'stroke' | 'opacity'>
+export const defaultShapeStyle: ShapeStyle = { color: '#172842', opacity: 1 }
 export const fonts = ['Arial', 'Times New Roman', 'Calibri', 'Helvetica', 'Courier New', 'Roboto', 'Inter', 'Noto Sans', 'Noto Serif']
 export function itemAt(kind: Kind, at: Point, patch: Partial<Item> = {}): Item {
   return {
     id: uid(), kind, ...at, w: 170, h: 44, angle: 0, opacity: kind === 'highlight' ? .35 : 1,
-    color: ({ highlight: '#facc15', redact: '#111827', whiteout: '#ffffff', note: '#b91c1c', check: '#15803d', cross: '#dc2626' } as Partial<Record<Kind, string>>)[kind] ?? '#172842',
+    color: ({ highlight: '#facc15', redact: '#111827', whiteout: '#ffffff', note: '#b91c1c', comment: '#ca8a04', check: '#15803d', cross: '#dc2626' } as Partial<Record<Kind, string>>)[kind] ?? '#172842',
     ...(kind === 'note' ? { review: true, background: '#fff1f2' } : {}),
     ...patch,
   }

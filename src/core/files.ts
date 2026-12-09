@@ -1,9 +1,9 @@
 import { openPdf, type Sources } from './pdf'
-import { fonts, type Asset, type Item, type Page, type Preset, type Sheet } from './model'
+import { fonts, shapeKinds, type Asset, type Item, type Page, type Preset, type Sheet } from './model'
 
 const projectLimit = 450_000_000
 const maxText = 50_000
-const kinds = ['text', 'signature', 'stamp', 'image', 'whiteout', 'redact', 'highlight', 'draw', 'rectangle', 'line', 'check', 'cross', 'date', 'note']
+const kinds = ['text', 'signature', 'stamp', 'image', 'whiteout', 'redact', 'highlight', 'draw', 'date', 'note', 'comment', ...shapeKinds]
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown, max = 200) => typeof v === 'string' && v.length <= max
 const num = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
@@ -30,7 +30,7 @@ function decodeBytes(encoded: string) {
 }
 
 export function validItem(i: unknown): i is Item {
-  return isObject(i) && str(i.id) && kinds.includes(String(i.kind)) && num(i.x, -100_000, 100_000) && num(i.y, -100_000, 100_000) && num(i.w, .1, 20_000) && num(i.h, .1, 20_000) && num(i.angle, -36000, 36000) && num(i.opacity, 0, 1) && color(i.color) && optional(i.background, color) && optional(i.size, v => num(v, 1, 2000)) && optional(i.lineHeight, v => num(v, .2, 8)) && optional(i.letterSpacing, v => num(v, -20, 80)) && optional(i.align, v => ['left', 'center', 'right'].includes(String(v))) && optional(i.font, v => fonts.includes(String(v))) && optional(i.text, v => str(v, maxText)) && optional(i.original, v => str(v, maxText)) && optional(i.src, inlinePng) && (!['signature', 'stamp', 'image'].includes(String(i.kind)) || inlinePng(i.src)) && optional(i.group, str) && ['bold', 'italic', 'underline', 'locked', 'aspect', 'review', 'permanent'].every(key => optional(i[key], isBool)) && optional(i.points, v => Array.isArray(v) && v.length <= 20000 && v.every(p => isObject(p) && num(p.x, -1, 2) && num(p.y, -1, 2))) && (!(i.permanent || i.kind === 'redact') || !i.review)
+  return isObject(i) && str(i.id) && kinds.includes(String(i.kind)) && num(i.x, -100_000, 100_000) && num(i.y, -100_000, 100_000) && num(i.w, .1, 20_000) && num(i.h, .1, 20_000) && num(i.angle, -36000, 36000) && num(i.opacity, 0, 1) && color(i.color) && optional(i.background, color) && optional(i.size, v => num(v, 1, 2000)) && optional(i.lineHeight, v => num(v, .2, 8)) && optional(i.letterSpacing, v => num(v, -20, 80)) && optional(i.align, v => ['left', 'center', 'right'].includes(String(v))) && optional(i.font, v => fonts.includes(String(v))) && optional(i.text, v => str(v, maxText)) && optional(i.original, v => str(v, maxText)) && optional(i.src, inlinePng) && (!['signature', 'stamp', 'image'].includes(String(i.kind)) || inlinePng(i.src)) && optional(i.group, str) && ['bold', 'italic', 'underline', 'locked', 'aspect', 'review', 'permanent', 'stroke'].every(key => optional(i[key], isBool)) && optional(i.points, v => Array.isArray(v) && v.length <= 20000 && v.every(p => isObject(p) && num(p.x, -1, 2) && num(p.y, -1, 2))) && (!(i.permanent || i.kind === 'redact') || !i.review)
 }
 const unique = <T extends {id: string}>(items: T[]) => new Set(items.map(i => i.id)).size === items.length
 export const validPreset = (p: unknown): p is Preset => isObject(p) && str(p.id) && str(p.name) && Array.isArray(p.items) && p.items.length > 0 && p.items.length <= 200 && p.items.every(i => validItem(i) && !i.permanent && i.kind !== 'redact') && unique(p.items)

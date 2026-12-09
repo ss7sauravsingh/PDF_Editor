@@ -1,4 +1,5 @@
-import { isPermanent, isText, type Item } from './model'
+import { isPermanent, isShape, isText, type Item } from './model'
+import { paintShape } from './shapes'
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>()
 export function loadImage(src: string) {
@@ -102,13 +103,22 @@ export function paintItem(ctx: CanvasRenderingContext2D, item: Item, image?: Can
     }
   } else if (image) ctx.drawImage(image, 0, 0, w, h)
   else if (kind === 'whiteout' || kind === 'highlight') ctx.fillRect(0, 0, w, h)
-  else if (kind === 'rectangle') { ctx.lineWidth = 2; ctx.strokeRect(1, 1, Math.max(0, w - 2), Math.max(0, h - 2)) }
-  else if (kind !== 'redact') {
-    const points = item.points ?? (kind === 'check' ? [{ x: .12, y: .55 }, { x: .4, y: .83 }, { x: .88, y: .17 }] : [{ x: .1, y: .1 }, { x: .9, y: .9 }])
-    ctx.lineWidth = kind === 'check' || kind === 'cross' ? 3 : 2
+  else if (kind === 'comment') {
+    if (preview) {
+      ctx.beginPath()
+      ctx.roundRect(1, 1, Math.max(0, w - 2), Math.max(0, h - 2), Math.min(6, w / 4, h / 4))
+      ctx.fillStyle = '#fef3c7'; ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(w * .23, h * .39); ctx.lineTo(w * .77, h * .39)
+      ctx.moveTo(w * .23, h * .61); ctx.lineTo(w * .63, h * .61)
+      ctx.stroke()
+    }
+  } else if (isShape(kind)) paintShape(ctx, item, kind)
+  else if (kind === 'draw') {
+    const points = item.points ?? [{ x: .1, y: .1 }, { x: .9, y: .9 }]
+    ctx.lineWidth = 2
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath()
     points.forEach((p, index) => index ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h))
-    if (kind === 'cross') { ctx.moveTo(.9 * w, .1 * h); ctx.lineTo(.1 * w, .9 * h) }
     ctx.stroke()
   }
   if (preview && kind === 'redact' && w >= 78 && h >= 17) {

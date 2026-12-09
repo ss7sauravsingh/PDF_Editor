@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Columns2, Copy, FilePlus2, FileText, FolderOpen, LayoutList, Maximize, Minus, MousePointer2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pipette, Plus, RotateCw, Save, Search, Trash2, X } from 'lucide-react'
 import { Header, IconButton, Toolbar, Welcome } from './components/Chrome'
-import { ApplyDialog, AssetLibrary, ExportDialog, Modal, PresetLibrary, TextDialog, assetItem, batchLayout, type ExportChoice } from './components/Dialogs'
+import { ApplyDialog, AssetLibrary, CommentDialog, ExportDialog, Modal, PresetLibrary, TextDialog, assetItem, batchLayout, type ExportChoice } from './components/Dialogs'
 import { FormDialog } from './components/FormDialog'
 import { GridSwitch, Properties } from './components/Inspector'
 import { PageView, Thumbnail } from './components/PageView'
-import { bounds, dateText, isText, itemAt, newSheet, uid, type Asset, type Box, type Item, type Page, type Point, type Preset, type Tool } from './core/model'
+import { bounds, dateText, defaultShapeStyle, isShape, isText, itemAt, newSheet, uid, type Asset, type Box, type Item, type Page, type Point, type Preset, type ShapeKind, type ShapeStyle, type Tool } from './core/model'
+import { createShape } from './core/shapes'
 import { normalizeRotation, pageSize } from './core/coordinates'
 import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Sources, type TextHit } from './core/pdf'
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
@@ -14,7 +15,7 @@ import { useEditor } from './core/store'
 import { getEditorLaunch } from './editorLaunch'
 import type { FormEdits } from './core/pdfForms'
 
-type Dialog = 'signature' | 'image' | 'preset' | 'settings' | 'export' | 'help' | 'apply' | 'text' | 'save-project' | 'form' | ''
+type Dialog = 'signature' | 'image' | 'preset' | 'settings' | 'export' | 'help' | 'apply' | 'text' | 'save-project' | 'form' | 'comment' | ''
 type Menu = { x: number; y: number; entries: { label: string; click: () => void }[] }
 type Hit = TextHit & { page: string }
 type PageCopies = { id: string; items: Item[] }
@@ -54,6 +55,7 @@ export default function App() {
   const [grid, setGrid] = useState(false), [dark, setDark] = useState(false)
   const [remember, setRemember] = useState(false), [loadedSettings, setLoadedSettings] = useState(false)
   const [dialog, setDialog] = useState<Dialog>(''), [text, setText] = useState<{ page: string; item: Item }>()
+  const [shapeStyle, setShapeStyle] = useState<ShapeStyle>(defaultShapeStyle)
   const [formSourceId, setFormSourceId] = useState<string>()
   const [placement, setPlacement] = useState<Item[]>(), [eyedropper, setEyedropper] = useState<string>()
   const [progress, setProgress] = useState<[number, number]>(), [exportRange, setExportRange] = useState<string>()
@@ -282,6 +284,11 @@ export default function App() {
     setPlacement(undefined); setEyedropper(undefined); setEditor({ tool: next })
     if (next === 'replace') showToast('Click extracted text or drag a rectangle over an area.')
     if (next === 'whiteout') showToast('Whiteout only visually hides PDF content.')
+    if (next === 'comment') showToast('Click a page to place a comment.')
+  }
+  function selectShapeTool(kind: ShapeKind, style: ShapeStyle) {
+    setShapeStyle(style)
+    choose(kind)
   }
   function showPages() {
     if (compact) setRight(false)
@@ -316,16 +323,27 @@ export default function App() {
       const w = Math.max(22, Math.min(225, target.w - p.x))
       setText({ page: target.id, item: itemAt(tool, p, { w, size: 16, text: tool === 'date' ? dateText() : '' }) }); setDialog('text'); return
     }
-    if ((tool === 'check' || tool === 'cross')) addItems(target, [itemAt(tool, p, { w: 22, h: 22 })])
-    else if (region && ['whiteout', 'highlight', 'rectangle', 'draw', 'line'].includes(tool)) addItems(target, [itemAt(tool as Item['kind'], region, { ...region, ...(points && ['draw', 'line'].includes(tool) ? { points: points.map(i => ({ x: (i.x - region.x) / region.w, y: (i.y - region.y) / region.h })) } : {}) })])
+    if (tool === 'comment') {
+      const w = Math.min(24, target.w), h = Math.min(24, target.h)
+      const position = { x: Math.min(p.x, target.w - w), y: Math.min(p.y, target.h - h) }
+      setText({ page: target.id, item: itemAt('comment', position, { w, h }) })
+      setDialog('comment')
+      return
+    }
+    if (isShape(tool)) addItems(target, [createShape(tool, p, shapeStyle, region, points)])
+    else if (region && ['whiteout', 'highlight', 'draw'].includes(tool)) addItems(target, [itemAt(tool as Item['kind'], region, { ...region, ...(points && tool === 'draw' ? { points: points.map(i => ({ x: (i.x - region.x) / region.w, y: (i.y - region.y) / region.h })) } : {}) })])
   }
-  function textEdit(target: Page, item: Item) { if (!isText(item) || item.locked) return; setText({ page: target.id, item }); setDialog('text') }
+  function textEdit(target: Page, item: Item) {
+    if ((!isText(item) && item.kind !== 'comment') || item.locked) return
+    setText({ page: target.id, item })
+    setDialog(item.kind === 'comment' ? 'comment' : 'text')
+  }
   async function saveText(item: Item) {
     const target = pages.find(p => p.id === text?.page)
     if (!target) return
     if (target.items.some(i => i.id === item.id)) updateItems(target, [item])
     else {
-      if (item.original === undefined) {
+      if (item.kind !== 'comment' && item.original === undefined) {
         await loadItemFonts([item]).catch(() => {})
         const { ctx } = makeCanvas(1, 1); ctx.font = textStyle(item)
         const rows = linesFor(item.text ?? '', Math.max(1, item.w - 4), line => ctx.measureText(line).width).length
@@ -542,7 +560,7 @@ export default function App() {
     else showToast('To merge several files, drop PDFs only.', true)
   }}>
     <Header name={name} dirty={dirty} canUndo={Boolean(editor.past.length)} canRedo={Boolean(editor.future.length)} open={openPicker} undo={editor.undo} redo={editor.redo} settings={() => setDialog('settings')} download={() => beginExport()} close={() => newDocument(resetWorkspace)} utilityStart={utilityStart} />
-    {!utilityStart && <Toolbar active={tool} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={showSearch} fill={openForm} />}
+    {!utilityStart && <Toolbar active={tool} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={showSearch} fill={openForm} useShape={selectShapeTool} />}
     <div className={`editor-layout ${page ? '' : 'empty-layout'} ${left ? '' : 'left-collapsed'} ${right ? '' : 'right-collapsed'}`}>
       <aside className="left-panel" aria-label="Pages"><div className="sidebar-title">{left ? <><span>Pages {pages.length > 0 && <small>{pages.length}</small>}</span><IconButton icon={PanelLeftClose} label="Collapse pages" click={() => setLeft(false)} /></> : <IconButton icon={PanelLeftOpen} label="Expand pages" click={showPages} />}</div>
       {left && (pages.length ? <div className="pages-content"><ol className="thumbnails">{pages.map((p, n) => <Thumbnail page={p} sources={sources} key={p.id} index={n} active={p.id === active} onClick={() => { go(n); if (compact) setLeft(false) }} onMenu={e => { e.stopPropagation(); pageMenu(e, p, n) }} onReorder={movePage} />)}</ol><div className="page-actions"><IconButton icon={Plus} label="Add blank page" click={blank} /><IconButton icon={FilePlus2} label="Insert pages from another PDF" click={() => insertInput.current?.click()} /><IconButton icon={RotateCw} label="Rotate current page" click={() => page && editor.editPage(page.id, p => ({ ...p, rotation: (p.rotation + 90) % 360 }))} /><IconButton icon={Save} label="Save editable project" click={() => setDialog('save-project')} /></div></div> : <div className="empty-pages"><FileText size={23} strokeWidth={1.6} /><strong>No pages yet</strong><span>Open a PDF to see its pages.</span></div>)}</aside>
@@ -553,7 +571,7 @@ export default function App() {
           {signed && <p className="warning compact">A certificate-based signature was detected. Get approval before altering an executed agreement.</p>}
           {placement && <div className="placement-banner"><MousePointer2 size={15} aria-hidden="true" /><span role="status">Click a page to place the {placement.length > 1 ? 'selection' : placement[0]?.kind === 'signature' ? 'signature' : 'image'}.</span><button className="text-button" onClick={() => setPlacement(undefined)}>Cancel</button></div>}
           {eyedropper && <div className="placement-banner"><Pipette size={15} aria-hidden="true" /><span role="status">Click a page to sample its background.</span><button className="text-button" onClick={() => setEyedropper(undefined)}>Cancel</button></div>}</div>}
-          <div className="page-deck">{shown.map((p, index) => <PageView key={p.id} page={p} number={continuous ? index + 1 : pageIndex + 1} sources={sources} scale={scale} active={p.id === active} tool={tool} selected={selected} snap={grid} grid={grid} search={matches[hit]?.page === p.id ? matches[hit] : undefined} placement={Boolean(placement)} sample={Boolean(eyedropper)} activate={() => activate(p.id)} select={ids => { setEditor({ selected: ids }); if (ids.length) showProperties() }} place={place} update={updateItems} textEdit={textEdit} onMenu={(e, i) => { e.preventDefault(); e.stopPropagation(); activate(p.id); const items = selection.some(x => x.id === i.id) ? selection : [i]; setEditor({ selected: items.map(x => x.id) }); setMenu({ x: e.clientX, y: e.clientY, entries: [['Copy','copy'],['Duplicate','duplicate'],['Bring to front','front'],['Send to back','back'],[i.locked ? 'Unlock' : 'Lock','lock'],['Delete','delete']].map(([label, action]) => ({ label, click: () => objectAction(action, items, p) })) }) }} />)}</div>
+          <div className="page-deck">{shown.map((p, index) => <PageView key={p.id} page={p} number={continuous ? index + 1 : pageIndex + 1} sources={sources} scale={scale} active={p.id === active} tool={tool} selected={selected} snap={grid} grid={grid} shapeStyle={shapeStyle} search={matches[hit]?.page === p.id ? matches[hit] : undefined} placement={Boolean(placement)} sample={Boolean(eyedropper)} activate={() => activate(p.id)} select={ids => { setEditor({ selected: ids }); if (ids.length) showProperties() }} place={place} update={updateItems} textEdit={textEdit} onMenu={(e, i) => { e.preventDefault(); e.stopPropagation(); activate(p.id); const items = selection.some(x => x.id === i.id) ? selection : [i]; setEditor({ selected: items.map(x => x.id) }); setMenu({ x: e.clientX, y: e.clientY, entries: [['Copy','copy'],['Duplicate','duplicate'],['Bring to front','front'],['Send to back','back'],[i.locked ? 'Unlock' : 'Lock','lock'],['Delete','delete']].map(([label, action]) => ({ label, click: () => objectAction(action, items, p) })) }) }} />)}</div>
         </>}
         {loading && <div className="workspace-overlay" role="status"><span className="spinner" />{loading}</div>}
         {dragging && <div className="workspace-overlay drop-overlay"><FolderOpen size={32} /> {utilityStart ? 'Drop files here' : 'Drop to open document'}</div>}
@@ -573,6 +591,7 @@ export default function App() {
     {formSource && <FormDialog key={formSource.id} source={formSource} close={closeDialog} apply={fillForm} />}
     {dialog === 'preset' && <PresetLibrary presets={presets} change={setPresets} selection={selection} assets={assets} canPlace={Boolean(page)} place={p => startPlacement(p.items)} close={closeDialog} report={report} />}
     {dialog === 'text' && text && <TextDialog item={text.item} close={closeDialog} save={i => void saveText(i)} />}
+    {dialog === 'comment' && text && <CommentDialog initial={text.item.text ?? ''} close={closeDialog} save={value => void saveText({ ...text.item, text: value })} />}
     {dialog === 'export' && <ExportDialog name={name} pages={pages} initial={exportRange} signed={signed} close={closeDialog} run={choice => void runExport(choice)} progress={progress} cancel={() => abortExport.current?.abort()} />}
     {dialog === 'apply' && page && selection.length > 0 && <ApplyDialog page={page} pages={pages} items={selection} close={closeDialog} apply={layouts => { addPageCopies(layouts); closeDialog(); showToast(`Applied copies to ${layouts.length} ${layouts.length === 1 ? 'page' : 'pages'}.`) }} />}
     {dialog === 'save-project' && <Modal title="Save editable project" close={closeDialog}><p className="warning">Project files can contain the original unredacted document and sensitive signature or stamp images. Store them securely.</p><div className="dialog-footer"><button className="secondary" onClick={closeDialog}>Cancel</button><button className="primary" onClick={projectSave}><Save size={16} /> Save project</button></div></Modal>}

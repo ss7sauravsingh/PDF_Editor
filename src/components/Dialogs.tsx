@@ -19,6 +19,16 @@ export function Modal({ title, description, close, children, wide = false }: { t
   </dialog>
 }
 
+export function CommentDialog({ initial, close, save }: { initial: string; close: () => void; save: (text: string) => void }) {
+  const [value, setValue] = useState(initial)
+  return <Modal title={initial ? 'Edit comment' : 'Add comment'} close={close}>
+    <form className="dialog-form" onSubmit={e => { e.preventDefault(); if (value.trim()) save(value.trim()) }}>
+      {field('Comment', <textarea autoFocus value={value} rows={5} maxLength={50000} onChange={e => setValue(e.target.value)} />)}
+      <div className="dialog-footer"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={!value.trim()}>Save comment</button></div>
+    </form>
+  </Modal>
+}
+
 export function TextDialog({ item, close, save }: { item: Item; close: () => void; save: (i: Item) => void }) {
   const [draft, set] = useState(item)
   const replace = item.original !== undefined
@@ -145,6 +155,7 @@ export function ExportDialog({ name, pages, initial, signed, close, run, progres
     }
   } catch (e) { error = (e as Error).message }
   const redactions = selected.some(p => p.items.some(isPermanent)), sanitized = redactions || format === 'sanitized'
+  const hasComments = selected.some(p => p.items.some(item => item.kind === 'comment'))
   const disabled = Boolean(progress || error || !outputName || (sanitized && !confirm) || (signed && !approved))
   return <Modal title="Download PDF" description="Create a new PDF file on your device." close={progress ? cancel : close}>
     <form className="dialog-form" onSubmit={e => { e.preventDefault(); if (!disabled && selected.length) run({ name: outputName + extension, pages: selected, groups, sanitized, includeReview: review, dpi, quality }) }}>
@@ -162,6 +173,7 @@ export function ExportDialog({ name, pages, initial, signed, close, run, progres
       {field('PDF format', <select value={sanitized ? 'sanitized' : 'standard'} disabled={redactions} onChange={e => { setFormat(e.target.value); setConfirm(false) }}><option value="standard">Standard PDF</option><option value="sanitized">Sanitized PDF</option></select>)}
       {sanitized && <><div className="warning"><ShieldAlert size={18} /><span>{redactions ? 'Marked redactions require sanitized export. ' : ''}Pages are rebuilt as images. Searchable text, links, forms and digital signatures will be lost. File size may increase.</span></div><div className="two-col">{field('Resolution', <select value={dpi} onChange={e => setDpi(Number(e.target.value))}>{[150, 200, 300].map(v => <option key={v} value={v}>{v} DPI</option>)}</select>)}{field('Image quality', <select value={quality} onChange={e => setQuality(Number(e.target.value))}><option value={1}>Lossless PNG</option><option value={.92}>High (JPEG)</option><option value={.75}>Smaller (JPEG)</option></select>)}</div><label className="checkbox"><input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} /> I confirm sanitized export</label></>}
       {signed && <label className="checkbox warning"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} /> I have approval to export this signed agreement. Its original digital signature will be invalidated or removed.</label>}
+      {sanitized && hasComments && <p className="warning compact">Sanitized export omits comments. Save an editable project to keep them.</p>}
       <label className="checkbox"><input type="checkbox" checked={review} onChange={e => setReview(e.target.checked)} /> Include review annotations</label>
       </fieldset>
       {progress && <div className="export-progress"><span>Exporting {progress[0]} of {progress[1]} pages</span><progress value={progress[0]} max={progress[1]} /></div>}

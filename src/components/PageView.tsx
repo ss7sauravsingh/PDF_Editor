@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Check, RotateCw } from 'lucide-react'
-import { bounds, itemAt, type Box, type Item, type Page, type Point, type Tool } from '../core/model'
+import { bounds, isShape, itemAt, type Box, type Item, type Page, type Point, type ShapeStyle, type Tool } from '../core/model'
+import { createShape } from '../core/shapes'
 import { fromView, pageSize, rotatedPoint, toView } from '../core/coordinates'
 import { getProxy, renderPage, textHits, type Sources, type TextHit } from '../core/pdf'
 import { loadImage, paintItem, sortedItems } from '../core/paint'
@@ -47,10 +48,10 @@ export function Thumbnail({ page, sources, index, active, onClick, onMenu, onReo
   </li>
 }
 
-type Gesture = { type: 'draw' | 'move' | 'resize' | 'rotate' | 'pan'; start: Point; points: Point[]; items?: Item[]; box?: Box; client?: Point; scroll?: Point }
+type Gesture = { type: 'draw' | 'move' | 'resize' | 'rotate' | 'pan'; start: Point; points: Point[]; items?: Item[]; box?: Box; client?: Point; scroll?: Point; comment?: Item }
 type Props = {
   page: Page; number: number; sources: Sources; scale: number; active: boolean; tool: Tool; selected: string[]; snap: boolean;
-  grid: boolean; search?: TextHit; placement: boolean; activate: () => void; select: (ids: string[]) => void;
+  grid: boolean; shapeStyle: ShapeStyle; search?: TextHit; placement: boolean; activate: () => void; select: (ids: string[]) => void;
   place: (page: Page, point: Point, box?: Box, points?: Point[], hit?: TextHit, sampled?: string) => void;
   update: (page: Page, items: Item[]) => void; textEdit: (page: Page, item: Item) => void;
   sample: boolean; onMenu: (event: React.MouseEvent, item: Item) => void;
@@ -58,7 +59,7 @@ type Props = {
 
 type Selection = { box: Box; angle: number }
 const selectionBox = (items: Item[]): Selection | undefined => items.length === 1 ? { box: items[0], angle: items[0].angle } : items.length ? { box: bounds(items), angle: 0 } : undefined
-const drawing = (tool: Tool) => ['whiteout', 'highlight', 'draw', 'rectangle', 'line', 'replace'].includes(tool)
+const drawing = (tool: Tool) => isShape(tool) || ['whiteout', 'highlight', 'draw', 'replace'].includes(tool)
 const gestureBox = (points: Point[]) => bounds(points.map(p => ({ ...p, w: 0, h: 0 })))
 
 export function PageView(props: Props) {
@@ -138,7 +139,7 @@ export function PageView(props: Props) {
         props.select(ids)
         if (hitItem.locked || event.shiftKey) return
         const items = page.items.filter(i => ids.includes(i.id) && !i.locked)
-        gesture.current = { type: 'move', start: p, points: [], items }
+        gesture.current = { type: 'move', start: p, points: [], items, comment: hitItem.kind === 'comment' && items.length === 1 ? hitItem : undefined }
       } else { props.select([]); return }
     } else if (drawing(tool) && !placement && !props.sample) {
       gesture.current = { type: 'draw', start: p, points: [p] }
@@ -165,7 +166,8 @@ export function PageView(props: Props) {
       else g.points = [g.start, p]
       const box = gestureBox(g.points)
       const w = Math.max(2, box.w), h = Math.max(2, box.h)
-      setShape(itemAt(tool === 'replace' ? 'whiteout' : tool as Item['kind'], box, { w, h, points: g.points.map(i => ({ x: (i.x - box.x) / w, y: (i.y - box.y) / h })), ...(tool === 'replace' ? { color: '#bcd5ff', opacity: .52 } : {}) }))
+      if (isShape(tool)) setShape(createShape(tool, g.start, props.shapeStyle, { ...box, w, h }, g.points))
+      else setShape(itemAt(tool === 'replace' ? 'whiteout' : tool as Item['kind'], box, { w, h, points: g.points.map(i => ({ x: (i.x - box.x) / w, y: (i.y - box.y) / h })), ...(tool === 'replace' ? { color: '#bcd5ff', opacity: .52 } : {}) }))
     } else if (g.type === 'move') setDraft(g.items!.map(i => ({ ...i, x: i.x + dx, y: i.y + dy })))
     else if (g.type === 'resize' && g.box && g.items?.length) {
       const b = g.box
@@ -189,6 +191,9 @@ export function PageView(props: Props) {
       const points = tool === 'draw' ? [...g.points, p] : [g.start, p]
       const box = gestureBox(points)
       if (Math.hypot(box.w, box.h) >= 3) props.place(page, g.start, { ...box, w: Math.max(2, box.w), h: Math.max(2, box.h) }, points)
+      else if (isShape(tool)) props.place(page, g.start)
+    } else if (g?.comment && Math.hypot(point(event).x - g.start.x, point(event).y - g.start.y) < 3) {
+      props.textEdit(page, g.comment)
     } else if (draft.length) props.update(page, draft)
     setDraft([]); setShape(undefined)
   }
@@ -203,9 +208,11 @@ export function PageView(props: Props) {
         <canvas ref={overlay} className="overlay-canvas" />
         {props.search && <div className="search-hit" style={objectStyle(props.search)} />}
         {hits.map((hit, index) => <button key={index} className="text-hit" style={objectStyle(hit)} title={`Replace “${hit.text}”`} aria-label={`Replace ${hit.text}`} onPointerDown={e => e.stopPropagation()} onClick={() => props.place(page, hit, hit, undefined, hit)} />)}
-        {tool === 'select' && !placement && !props.sample && combined.map(item => <div key={item.id} className={`object-target ${item.locked ? 'locked' : ''}`} style={objectStyle(item, item.angle)} onPointerDown={e => begin(e as PointerEvent<HTMLDivElement>, undefined, item)} onDoubleClick={() => props.textEdit(page, item)} onContextMenu={e => props.onMenu(e, item)} title={item.text || item.kind} />)}
+        {tool === 'select' && !placement && !props.sample && combined.map(item => <div key={item.id} className={`object-target ${item.locked ? 'locked' : ''}`} style={objectStyle(item, item.angle)} onPointerDown={e => begin(e, undefined, item)} onDoubleClick={item.kind === 'comment' ? undefined : () => props.textEdit(page, item)} onContextMenu={e => props.onMenu(e, item)} title={item.text || item.kind}
+          role={item.kind === 'comment' ? 'button' : undefined} tabIndex={item.kind === 'comment' && !item.locked ? 0 : undefined} aria-label={item.kind === 'comment' ? 'Edit page comment' : undefined}
+          onKeyDown={item.kind === 'comment' ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.textEdit(page, item) } } : undefined} />)}
         {selection && tool === 'select' && !placement && <div className="selected-object" style={objectStyle(selection.box, selection.angle)}>
-          {chosen.some(i => !i.locked) && <><button type="button" className="rotate-handle" aria-label="Rotate selection" onPointerDown={e => begin(e as unknown as PointerEvent<HTMLDivElement>, 'rotate')}><RotateCw size={11} /></button><button type="button" className="resize-handle" aria-label="Resize selection" onPointerDown={e => begin(e as unknown as PointerEvent<HTMLDivElement>, 'resize')} /></>}
+          {chosen.some(i => !i.locked && i.kind !== 'comment') && <><button type="button" className="rotate-handle" aria-label="Rotate selection" onPointerDown={e => begin(e as unknown as PointerEvent<HTMLDivElement>, 'rotate')}><RotateCw size={11} /></button><button type="button" className="resize-handle" aria-label="Resize selection" onPointerDown={e => begin(e as unknown as PointerEvent<HTMLDivElement>, 'resize')} /></>}
         </div>}
       </div>
     </div>

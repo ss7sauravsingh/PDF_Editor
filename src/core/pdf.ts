@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions, Util, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
+import { degrees, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { normalizeRotation, pageSize, rotatedPoint } from './coordinates'
 import { embeddedFont } from './embeddedFonts'
 import { isPermanent, isText, uid, type Item, type Page, type Sheet } from './model'
@@ -89,6 +89,23 @@ function rgbColor(hex: string) {
   return rgb((color >> 16 & 255) / 255, (color >> 8 & 255) / 255, (color & 255) / 255)
 }
 type MapPoint = (x: number, y: number) => { x: number; y: number }
+function addComment(doc: PDFDocument, page: PDFPage, item: Item, map: MapPoint) {
+  const first = map(item.x, item.y), last = map(item.x + item.w, item.y + item.h)
+  const color = rgbColor(item.color)
+  const annotation = doc.context.obj({
+    Type: 'Annot',
+    Subtype: 'Text',
+    Rect: [Math.min(first.x, last.x), Math.min(first.y, last.y), Math.max(first.x, last.x), Math.max(first.y, last.y)],
+    Contents: PDFHexString.fromText(item.text ?? ''),
+    NM: PDFHexString.fromText(item.id),
+    Name: 'Comment',
+    C: [color.red, color.green, color.blue],
+    P: page.ref,
+    Open: false,
+  })
+  page.node.addAnnot(doc.context.register(annotation))
+}
+
 function vectorText(page: PDFPage, item: Item, font: PDFFont, unit: number, map: MapPoint) {
   const size = item.size ?? 16, leading = size * (item.lineHeight ?? 1.25)
   const width = (line: string) => font.widthOfTextAtSize(line, size)
@@ -214,6 +231,7 @@ export async function exportPdf(sources: Sources, options: ExportOptions) {
       const unit = proxy?.userUnit ?? 1
       for (const item of items) {
         if (item.opacity === 0) continue
+        if (item.kind === 'comment') { addComment(out, target, item, map); continue }
         const fontUrl = isText(item) ? embeddedFont(item) : undefined
         if (fontUrl) {
           if (!fontkitRegistered) { out.registerFontkit((await import('@pdf-lib/fontkit')).default); fontkitRegistered = true }

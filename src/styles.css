@@ -70,6 +70,58 @@ input:not([type=checkbox],[type=color]),textarea,select{border:1px solid var(--l
 .app-shell.utility-start { grid-template-rows: 62px minmax(0, 1fr); }
 .welcome-directory { margin-top: 14px; }
 
+.shape-tool-label { display: inline-flex; align-items: center; gap: 3px; }
+.shapes-popover {
+  position: fixed;
+  inset: auto;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 144px);
+  overflow: auto;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.shapes-popover:popover-open { display: grid; gap: 10px; }
+.shape-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.shape-choices button, .shape-layers button {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.shape-choices button:hover, .shape-choices button[aria-pressed="true"], .shape-layers button[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--line);
+  color: var(--accent);
+}
+.shape-colors { display: grid; gap: 7px; }
+.shape-layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.shape-layers button { min-height: 29px; }
+.shape-palette { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.shape-palette .shape-swatch, .shape-palette input[type="color"] {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.shape-palette input[type="color"] { padding: 2px; cursor: pointer; }
+.shape-swatch[aria-pressed="true"] { outline: 1px solid var(--accent); outline-offset: 1px; }
+.transparent-swatch { background: linear-gradient(135deg, transparent 46%, #c43d46 48%, #c43d46 52%, transparent 54%), var(--surface); }
+.shape-opacity { display: grid; grid-template-columns: auto 1fr 35px; align-items: center; gap: 7px; }
+.shape-opacity input[type="range"] { width: 100%; padding: 0; accent-color: var(--solid); }
+.shape-opacity output { text-align: right; font-variant-numeric: tabular-nums; }
+.comment-copy { overflow-wrap: anywhere; white-space: pre-wrap; }
+
 @media (max-width: 880px) {
   .app-shell.utility-start { grid-template-rows: 54px minmax(0, 1fr); }
 }

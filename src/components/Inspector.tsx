@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Copy, Grid3X3, Group, Layers, Lock, LockOpen, Pipette, Trash2, Ungroup } from 'lucide-react'
-import { fonts, isPermanent, isText, type Item } from '../core/model'
+import { fonts, isPermanent, isShape, isText, type Item } from '../core/model'
 import { EmptyProperties, IconButton } from './Chrome'
+import { ShapeColors } from './Shapes'
 
 export const field = (name: string, control: ReactNode) => <label className="field"><span>{name}</span>{control}</label>
 export function NumberField({ name, value, min, max, step = 1, change }: { name: string; value: number; min: number; max: number; step?: number; change: (v: number) => void }) {
@@ -11,13 +12,14 @@ export function NumberField({ name, value, min, max, step = 1, change }: { name:
 export function Properties({ items, patch, action, help, apply, copySignature, sample, removeWhite, textEdit }: { items: Item[]; patch: (p: Partial<Item>) => void; action: (action: string) => void; help: () => void; apply: () => void; copySignature?: () => void; sample: () => void; removeWhite: () => void; textEdit: () => void }) {
   const i = items[0]
   if (!i) return <EmptyProperties help={help} />
-  const multi = items.length > 1, text = isText(i), image = Boolean(i.src)
+  const multi = items.length > 1, text = isText(i), image = Boolean(i.src), comment = i.kind === 'comment'
   return <div className="panel-body properties-body">
     <div className="selection-chip"><Layers size={15} />{multi ? `${items.length} elements selected` : i.permanent ? 'Permanent replacement' : i.kind === 'redact' ? 'Permanent redaction' : i.kind === 'text' && i.original !== undefined ? 'Visual replacement' : `${i.kind[0].toUpperCase()}${i.kind.slice(1)}`}</div>
     {!multi && i.kind === 'signature' && copySignature && <button className="primary wide" onClick={copySignature}>Copy signature to all pages</button>}
     {!multi && i.kind === 'whiteout' && <p className="warning compact">Whiteout only hides underlying PDF content.</p>}
     {!multi && isPermanent(i) && <p className="warning compact">This page requires sanitized export.</p>}
     <fieldset disabled={items.some(item => item.locked)} className="inspector-fields">
+      {!multi && comment && <><p className="comment-copy">{i.text}</p><button className="secondary wide" onClick={textEdit}>Edit comment</button></>}
       {!multi && text && <><button className="secondary wide" onClick={textEdit}>Edit text</button>
         {field('Font family', <select value={i.font ?? 'Arial'} onChange={e => patch({ font: e.target.value })}>{fonts.map(f => <option key={f}>{f}</option>)}</select>)}
         <div className="two-col"><NumberField name="Font size" value={i.size ?? 16} min={4} max={400} change={size => patch({ size })} /><NumberField name="Line spacing" value={i.lineHeight ?? 1.25} min={.5} max={5} step={.05} change={lineHeight => patch({ lineHeight })} /></div>
@@ -25,8 +27,9 @@ export function Properties({ items, patch, action, help, apply, copySignature, s
         <div className="two-col"><NumberField name="Letter spacing" value={i.letterSpacing ?? 0} min={-8} max={40} step={.1} change={letterSpacing => patch({ letterSpacing })} />{field('Text color', <input type="color" value={i.color} onChange={e => patch({ color: e.target.value })} />)}</div>
         <div className="button-line">{field('Background', <input type="color" value={i.background ?? '#ffffff'} onChange={e => patch({ background: e.target.value })} />)}<button className="text-button" onClick={() => patch({ background: undefined })}>Transparent</button></div>
       </>}
-      {!multi && !text && !image && <div className="button-line">{field('Color', <input type="color" value={i.color} onChange={e => patch({ color: e.target.value })} />)}{i.kind === 'whiteout' && <IconButton icon={Pipette} label="Sample page background" click={sample} />}</div>}
-      {!multi && <><div className="two-col"><NumberField name="X (pt)" value={i.x} min={-20000} max={20000} change={x => patch({ x })} /><NumberField name="Y (pt)" value={i.y} min={-20000} max={20000} change={y => patch({ y })} /><NumberField name="Width (pt)" value={i.w} min={2} max={20000} change={w => patch(i.aspect ? { w, h: w * i.h / i.w } : { w })} /><NumberField name="Height (pt)" value={i.h} min={2} max={20000} change={h => patch(i.aspect ? { h, w: h * i.w / i.h } : { h })} /><NumberField name="Rotation (°)" value={i.angle} min={-360} max={360} change={angle => patch({ angle })} />{!isPermanent(i) && <NumberField name="Opacity (%)" value={i.opacity * 100} min={0} max={100} change={v => patch({ opacity: v / 100 })} />}</div>
+      {!multi && isShape(i.kind) && <ShapeColors kind={i.kind} style={i} change={patch} />}
+      {!multi && !text && !image && !comment && !isShape(i.kind) && <div className="button-line">{field('Color', <input type="color" value={i.color} onChange={e => patch({ color: e.target.value })} />)}{i.kind === 'whiteout' && <IconButton icon={Pipette} label="Sample page background" click={sample} />}</div>}
+      {!multi && !comment && <><div className="two-col"><NumberField name="X (pt)" value={i.x} min={-20000} max={20000} change={x => patch({ x })} /><NumberField name="Y (pt)" value={i.y} min={-20000} max={20000} change={y => patch({ y })} /><NumberField name="Width (pt)" value={i.w} min={2} max={20000} change={w => patch(i.aspect ? { w, h: w * i.h / i.w } : { w })} /><NumberField name="Height (pt)" value={i.h} min={2} max={20000} change={h => patch(i.aspect ? { h, w: h * i.w / i.h } : { h })} /><NumberField name="Rotation (°)" value={i.angle} min={-360} max={360} change={angle => patch({ angle })} />{!isPermanent(i) && <NumberField name="Opacity (%)" value={i.opacity * 100} min={0} max={100} change={v => patch({ opacity: v / 100 })} />}</div>
       {image && <><label className="checkbox"><input type="checkbox" checked={i.aspect ?? false} onChange={e => patch({ aspect: e.target.checked })} /> Lock aspect ratio</label><button className="secondary wide" onClick={removeWhite}>Remove white background</button></>}
       {!isPermanent(i) && <label className="checkbox"><input type="checkbox" checked={i.review ?? false} onChange={e => patch({ review: e.target.checked })} /> Review annotation</label>}
       </>}

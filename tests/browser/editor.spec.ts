@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { PDFDict, PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib'
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, StandardFonts, degrees } from 'pdf-lib'
 import { readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
@@ -29,6 +29,66 @@ async function clickPage(page: Page, x = .25, y = .22) {
   const rect = (await currentPage(page).locator('.page-frame').boundingBox())!
   await page.mouse.click(rect.x + rect.width * x, rect.y + rect.height * y)
 }
+
+test('draws styled shapes and exports an edited page comment as a PDF annotation', async ({ page }, info) => {
+  await page.goto('./edit-pdf/')
+  await upload(page, 1)
+  await page.getByRole('button', { name: 'Shapes', exact: true }).click()
+  const shapes = page.getByRole('dialog', { name: 'Shapes and style' })
+  await expect(shapes.getByRole('group', { name: 'Select shape' }).getByRole('button')).toHaveCount(10)
+  await shapes.getByRole('button', { name: 'Ellipse', exact: true }).click()
+  await shapes.getByRole('group', { name: 'Fill colors' }).getByRole('button', { name: 'Yellow' }).click()
+  await shapes.getByRole('button', { name: 'Border', exact: true }).click()
+  await shapes.getByRole('group', { name: 'Border colors' }).getByRole('button', { name: 'Blue', exact: true }).click()
+  await shapes.getByRole('slider', { name: 'Opacity' }).fill('65')
+  await page.screenshot({ path: info.outputPath('shapes-dropdown.png') })
+  await shapes.getByRole('button', { name: 'Use shape' }).click()
+  await clickPage(page, .19, .18)
+  await expect(page.getByLabel('Opacity (%)')).toHaveValue('65')
+
+  await page.getByRole('button', { name: 'Shapes', exact: true }).click()
+  await shapes.getByRole('button', { name: 'Arrow', exact: true }).click()
+  await shapes.getByRole('button', { name: 'Use shape' }).click()
+  const frame = (await currentPage(page).locator('.page-frame').boundingBox())!
+  await page.mouse.move(frame.x + frame.width * .28, frame.y + frame.height * .32)
+  await page.mouse.down()
+  await page.mouse.move(frame.x + frame.width * .70, frame.y + frame.height * .32, { steps: 8 })
+  await page.mouse.up()
+  await expect(currentPage(page).locator('.object-target[title="arrow"]')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add comment', exact: true }).click()
+  await clickPage(page, .68, .48)
+  const add = page.getByRole('dialog', { name: 'Add comment' })
+  await add.getByRole('textbox', { name: 'Comment' }).fill('Please check this paragraph.')
+  await add.getByRole('button', { name: 'Save comment' }).click()
+  await currentPage(page).getByRole('button', { name: 'Edit page comment' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit comment' })
+  await edit.getByRole('textbox', { name: 'Comment' }).fill('Please confirm the revised paragraph.')
+  await edit.getByRole('button', { name: 'Save comment' }).click()
+
+  await page.getByRole('button', { name: 'Save editable project' }).click()
+  const project = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  const saved = JSON.parse(await readFile((await (await project).path())!, 'utf8'))
+  expect(saved.sheet.pages[0].items).toMatchObject([
+    { kind: 'ellipse', color: '#306bba', background: '#ffe08a', opacity: .65 },
+    { kind: 'arrow' },
+    { kind: 'comment', text: 'Please confirm the revised paragraph.' },
+  ])
+
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const exported = page.waitForEvent('download')
+  await page.getByRole('dialog', { name: 'Download PDF' }).getByRole('button', { name: 'Download PDF' }).click()
+  const file = info.outputPath('commented.pdf')
+  await (await exported).saveAs(file)
+  const pdf = await PDFDocument.load(await readFile(file))
+  const annotations = pdf.getPage(0).node.lookup(PDFName.of('Annots'), PDFArray)
+  expect(annotations.size()).toBe(1)
+  const note = annotations.lookup(0, PDFDict)
+  expect(note.get(PDFName.of('Subtype'))?.toString()).toBe('/Text')
+  expect(note.lookup(PDFName.of('Contents'), PDFHexString).decodeText()).toBe('Please confirm the revised paragraph.')
+  expect(pdf.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict).keys()).toHaveLength(2)
+})
 
 test('fills an interactive PDF, handles undo and redo, and preserves form data on export', async ({ page }, info) => {
   const original = await PDFDocument.create()
