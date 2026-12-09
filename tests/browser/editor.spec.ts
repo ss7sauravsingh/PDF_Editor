@@ -209,8 +209,62 @@ test('fills an interactive PDF, handles undo and redo, and preserves form data o
   await expect(modal.getByLabel('Accept terms')).toBeChecked()
 })
 
-test('merges PDFs and downloads ordered page groups in one archive', async ({ page }) => {
+test('merges a reordered file list locally and downloads the combined PDF', async ({ page }, info) => {
   await page.goto('./merge-pdf/')
+  const outbound: string[] = []
+  page.on('request', request => {
+    if (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(request.url())
+  })
+  const first = { name: 'First.pdf', mimeType: 'application/pdf', buffer: await fixture(2) }
+  const second = { name: 'Second.pdf', mimeType: 'application/pdf', buffer: await fixture(1) }
+  const choose = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose PDFs', exact: true }).click()
+  await (await choose).setFiles([second, { ...first, name: 'Invalid.pdf', buffer: Buffer.from('invalid PDF') }])
+  await expect(page.getByRole('alert')).toContainText('Invalid.pdf')
+  const order = page.getByRole('list', { name: 'Merge order' })
+  const rows = order.getByRole('listitem')
+  await expect(rows).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Merge and download' })).toBeDisabled()
+  const dropped = await page.evaluateHandle(([firstBytes, discardBytes]) => {
+    const data = new DataTransfer()
+    data.items.add(new File([new Uint8Array(firstBytes)], 'First.pdf', { type: 'application/pdf' }))
+    data.items.add(new File([new Uint8Array(discardBytes)], 'Discard.pdf', { type: 'application/pdf' }))
+    return data
+  }, [Array.from(first.buffer), Array.from(second.buffer)])
+  await page.getByRole('main').dispatchEvent('drop', { dataTransfer: dropped })
+  await expect(rows).toHaveCount(3)
+  await page.getByRole('button', { name: 'Remove Discard.pdf' }).click()
+  await page.getByRole('button', { name: 'Move First.pdf up' }).click()
+  await expect(rows.first()).toContainText('First.pdf')
+  await rows.first().dragTo(rows.last())
+  await expect(rows.first()).toContainText('Second.pdf')
+  await expect(rows.locator('canvas[data-ready]')).toHaveCount(2)
+  await expect(page.getByRole('navigation', { name: 'PDF editing tools' })).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('merge-desktop.png') })
+
+  await page.setViewportSize({ width: 390, height: 820 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await page.getByLabel('Output file name').fill('meeting-pack.pdf')
+  await page.screenshot({ path: info.outputPath('merge-mobile.png'), fullPage: true })
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Merge and download' }).click()
+  const combined = await download
+  expect(combined.suggestedFilename()).toBe('meeting-pack.pdf')
+  const output = info.outputPath('meeting-pack.pdf')
+  await combined.saveAs(output)
+  const pdf = await PDFDocument.load(await readFile(output))
+  expect(pdf.getPages().map(sheet => sheet.getRotation().angle)).toEqual([0, 0, 90])
+  await expect(page.getByRole('heading', { name: 'Your PDF is ready' })).toBeVisible()
+  const again = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download merged PDF' }).click()
+  expect((await again).suggestedFilename()).toBe('meeting-pack.pdf')
+  await page.getByRole('button', { name: 'Merge more PDFs' }).click()
+  await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeEnabled()
+  expect(outbound).toEqual([])
+})
+
+test('downloads ordered page groups from the editor in one archive', async ({ page }) => {
+  await page.goto('./edit-pdf/?tool=merge')
   const first = { name: 'First.pdf', mimeType: 'application/pdf', buffer: await fixture(2) }
   const second = { name: 'Second.pdf', mimeType: 'application/pdf', buffer: await fixture(1) }
   const choose = page.waitForEvent('filechooser')

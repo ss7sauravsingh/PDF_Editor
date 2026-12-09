@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 
-type SitePage = 'home' | 'about'
+type SitePage = 'home' | 'about' | 'tool'
 const homePath = (page: SitePage) => page === 'home' ? './' : '../'
 
 export function SiteHeader({ page }: { page: SitePage }) {
@@ -10,7 +10,7 @@ export function SiteHeader({ page }: { page: SitePage }) {
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="site-header">
         <div className="site-container header-inner">
-          <a href={home} className="wordmark">
+          <a href={home} className="wordmark" aria-label="PDF Ninjaa home">
             <img className="brand-mark" src={`${home}favicon.svg?v=3`} alt="" width={34} height={34} />
             PDF Ninjaa
           </a>

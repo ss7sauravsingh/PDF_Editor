@@ -22,7 +22,7 @@ The browser tests exercise the production build under `/PDF_Editor/`. Set `VERIF
 
 - On the PDF Ninjaa homepage, choose **Edit PDF** to open the full editor, or select a tool to go straight to its file picker. Tools marked **Coming soon** are planned.
 - Drop a PDF onto the application or choose **Open PDF**.
-- Choose **Merge PDFs** to combine multiple PDFs in the editor. Review or reorder the pages before downloading.
+- Choose **Merge PDF** to combine whole files. Add PDFs together or one at a time, check their previews, and drag files or use the arrows to set the order. Select **Merge and download** to save the result on your device. To organize individual pages in the editor, open the merged PDF there.
 - Choose **Split or extract pages** to export selected pages as one PDF or split comma-separated groups into individual PDFs in a ZIP. These options are also available under **Download PDF**.
 - Choose **Images to PDF** to turn JPG, PNG, or WebP files into an editable PDF with one image per page.
 - Scroll in the PDF workspace to read from one page to the next. Use the page-view button in the bottom bar to switch to single-page view.
