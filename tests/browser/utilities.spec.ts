@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { unzipSync } from 'fflate'
+import { PDFDocument, degrees } from 'pdf-lib'
+
+async function fixture(withPadding = false) {
+  const pdf = await PDFDocument.create()
+  const first = pdf.addPage([440, 560])
+  first.drawText('Private sample page one', { x: 45, y: 500, size: 22 })
+  if (withPadding) first.node.addContentStream(pdf.context.register(pdf.context.stream(new Uint8Array(150_000).fill(32))))
+  const second = pdf.addPage([440, 560])
+  second.drawText('Second page selected', { x: 45, y: 500, size: 22 })
+  second.setRotation(degrees(90))
+  return Buffer.from(await pdf.save())
+}
+
+async function choose(page: Page, buffer: Buffer, name = 'Sample.pdf') {
+  await page.getByLabel('Choose a PDF file', { exact: true }).setInputFiles({ name, mimeType: 'application/pdf', buffer })
+}
+
+async function download(page: Page, name: string) {
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name, exact: true }).click()
+  return pending
+}
+
+test('compresses locally while retaining page structure and searchable text', async ({ page }, info) => {
+  await page.goto('./compress-pdf/')
+  const original = await fixture(true)
+  await choose(page, original)
+  await page.getByRole('radio', { name: /Preserve quality/ }).check()
+  const saved = await download(page, 'Compress PDF')
+  expect(saved.suggestedFilename()).toBe('Sample-compressed.pdf')
+  const path = info.outputPath('compressed.pdf')
+  await saved.saveAs(path)
+  const compressed = await readFile(path)
+  expect(compressed.length).toBeLessThan(original.length / 2)
+  expect((await PDFDocument.load(compressed)).getPage(1).getRotation().angle).toBe(90)
+
+  await page.goto('./pdf-to-text/')
+  await choose(page, compressed)
+  await page.getByLabel('Pages').fill('2')
+  const text = await download(page, 'Extract text')
+  expect(text.suggestedFilename()).toBe('Sample.txt')
+  expect((await readFile((await text.path())!, 'utf8')).trim()).toBe('Second page selected')
+})
+
+test('converts selected pages to JPG or an ordered ZIP on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 })
+  await page.goto('./pdf-to-jpg/')
+  await choose(page, await fixture())
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByLabel('Pages').fill('2')
+  const jpg = await download(page, 'Convert to JPG')
+  expect(jpg.suggestedFilename()).toBe('Sample-page-2.jpg')
+  expect(Array.from((await readFile((await jpg.path())!)).subarray(0, 2))).toEqual([255, 216])
+  await page.getByRole('button', { name: 'Change settings' }).click()
+  await page.getByLabel('Pages').fill('')
+  const archive = await download(page, 'Convert to JPG')
+  const images = unzipSync(await readFile((await archive.path())!))
+  expect(Object.keys(images)).toEqual(['page-1.jpg', 'page-2.jpg'])
+})
+
+test('protects and unlocks PDFs locally using the current password', async ({ page }, info) => {
+  const network: string[] = []
+  page.context().on('request', request => {
+    if (/^https?:/.test(request.url()) && (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET' || request.postData())) network.push(request.url())
+  })
+  const password = 'Tea & coffee = 24!'
+  await page.goto('./protect-pdf/')
+  await choose(page, await fixture())
+  await page.getByLabel('New password').fill(password)
+  await page.getByLabel('Confirm password').fill('different')
+  await expect(page.getByRole('button', { name: 'Protect PDF', exact: true })).toBeDisabled()
+  await page.getByLabel('Confirm password').fill(password)
+  const secured = await download(page, 'Protect PDF')
+  const securedPath = info.outputPath('protected.pdf')
+  await secured.saveAs(securedPath)
+  const encrypted = await readFile(securedPath)
+  await expect(PDFDocument.load(encrypted)).rejects.toThrow(/encrypted/i)
+
+  await page.goto('./unlock-pdf/')
+  await choose(page, encrypted, 'Sample-protected.pdf')
+  await page.getByLabel('Current PDF password').fill('incorrect')
+  await page.getByRole('button', { name: 'Unlock PDF', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('That password did not open this PDF.')
+  await page.getByLabel('Current PDF password').fill(password)
+  const unlocked = await download(page, 'Unlock PDF')
+  await unlocked.saveAs(info.outputPath('unlocked.pdf'))
+  const reopened = await PDFDocument.load(await readFile((await unlocked.path())!))
+  expect(reopened.getPages().map(sheet => sheet.getRotation().angle)).toEqual([0,90])
+  expect(network).toEqual([])
+})

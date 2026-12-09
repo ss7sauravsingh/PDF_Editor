@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import { editorUrl, type EditorLaunch } from '../editorLaunch'
+import { utilities, type Utility } from '../utilities/catalog'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
 import '../theme.css'
 import '../site/styles.css'
@@ -21,6 +22,7 @@ type Tool = {
   category: Exclude<Category, 'All tools'>
   icon: LucideIcon
   launch?: EditorLaunch | 'editor'
+  utility?: Utility
 }
 
 const tools: Tool[] = [
@@ -30,31 +32,32 @@ const tools: Tool[] = [
   { title: 'Remove Pages', description: 'Delete unwanted pages and save a shorter PDF.', category: 'Organize', icon: Trash2, launch: 'remove' },
   { title: 'Reorder Pages', description: 'Arrange pages in the order you need.', category: 'Organize', icon: ArrowUpDown, launch: 'reorder' },
   { title: 'JPG to PDF', description: 'Turn JPG, PNG, or WebP images into one PDF.', category: 'Convert to PDF', icon: ImagePlus, launch: 'photos' },
-  { title: 'Compress PDF', description: 'Reduce PDF file size for easier sharing.', category: 'Optimize', icon: Minimize2 },
+  { ...utilities['compress-pdf'], category: 'Optimize', icon: Minimize2, utility: 'compress-pdf' },
   { title: 'Word to PDF', description: 'Save a Word document as a PDF.', category: 'Convert to PDF', icon: FileType2 },
   { title: 'Excel to PDF', description: 'Save a spreadsheet as a PDF.', category: 'Convert to PDF', icon: Sheet },
   { title: 'PowerPoint to PDF', description: 'Save a slide deck as a PDF.', category: 'Convert to PDF', icon: Presentation },
   { title: 'HTML to PDF', description: 'Save a local HTML document as a PDF.', category: 'Convert to PDF', icon: FileCode2 },
-  { title: 'PDF to JPG', description: 'Save PDF pages as individual JPG images.', category: 'Convert from PDF', icon: FileImage },
-  { title: 'PDF to Text', description: 'Extract text from a searchable PDF.', category: 'Convert from PDF', icon: FileText },
-  { title: 'Protect PDF', description: 'Add a password to open your PDF.', category: 'Security', icon: LockKeyhole },
-  { title: 'Unlock PDF', description: 'Use the current password to save an unlocked copy.', category: 'Security', icon: LockKeyholeOpen },
+  { ...utilities['pdf-to-jpg'], category: 'Convert from PDF', icon: FileImage, utility: 'pdf-to-jpg' },
+  { ...utilities['pdf-to-text'], category: 'Convert from PDF', icon: FileText, utility: 'pdf-to-text' },
+  { ...utilities['protect-pdf'], category: 'Security', icon: LockKeyhole, utility: 'protect-pdf' },
+  { ...utilities['unlock-pdf'], category: 'Security', icon: LockKeyholeOpen, utility: 'unlock-pdf' },
 ]
 
 function ToolCard({ tool }: { tool: Tool }) {
   const Icon = tool.icon
+  const href = tool.utility ? `./${tool.utility}/` : tool.launch ? editorUrl(tool.launch) : undefined
   const contents = <>
     <div className="tool-card-top">
       <span className="tool-card-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.8} /></span>
-      {tool.launch ? <ArrowRight className="tool-arrow" size={18} aria-hidden="true" /> : <span className="tool-status">Coming soon</span>}
+      {href ? <ArrowRight className="tool-arrow" size={18} aria-hidden="true" /> : <span className="tool-status">Coming soon</span>}
     </div>
     <h3>{tool.title}</h3>
     <p>{tool.description}</p>
   </>
   return (
     <li>
-      {tool.launch
-        ? <a className="tool-card tool-card-link" href={editorUrl(tool.launch)} aria-label={tool.title}>{contents}</a>
+      {href
+        ? <a className="tool-card tool-card-link" href={href} aria-label={tool.title}>{contents}</a>
         : <article className="tool-card tool-card-planned">{contents}</article>}
     </li>
   )

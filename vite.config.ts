@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
+import { utilities } from './src/utilities/catalog'
 
 export default defineConfig({
   base: './',
@@ -23,6 +24,7 @@ export default defineConfig({
         merge: 'merge-pdf/index.html',
         split: 'split-pdf/index.html',
         images: 'jpg-to-pdf/index.html',
+        ...Object.fromEntries(Object.keys(utilities).map(tool => [tool, `${tool}/index.html`])),
       },
       output: {
         onlyExplicitManualChunks: true,
