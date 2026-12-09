@@ -105,7 +105,7 @@ function Home() {
           <span className="support-icon" aria-hidden="true"><Heart size={24} strokeWidth={1.8} /></span>
           <div className="support-copy">
             <h2 id="support-heading">Help keep PDF Ninjaa free</h2>
-            <p>Optional donations will help cover the domain cost.</p>
+            <p>Donations are optional.</p>
           </div>
           <div className="support-action">
             <button type="button" disabled aria-describedby="donate-status">Donate</button>
