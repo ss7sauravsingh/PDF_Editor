@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from '
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Columns2, Copy, FilePlus2, FileText, FolderOpen, LayoutList, Maximize, Minus, MousePointer2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pipette, Plus, RotateCw, Save, Search, Trash2, X } from 'lucide-react'
 import { Header, IconButton, Toolbar, Welcome } from './components/Chrome'
 import { ApplyDialog, AssetLibrary, ExportDialog, Modal, PresetLibrary, TextDialog, assetItem, batchLayout, type ExportChoice } from './components/Dialogs'
+import { FormDialog } from './components/FormDialog'
 import { GridSwitch, Properties } from './components/Inspector'
 import { PageView, Thumbnail } from './components/PageView'
 import { bounds, dateText, isText, itemAt, newSheet, uid, type Asset, type Box, type Item, type Page, type Point, type Preset, type Tool } from './core/model'
@@ -11,8 +12,9 @@ import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
 import { useEditor } from './core/store'
 import { getEditorLaunch } from './editorLaunch'
+import type { FormEdits } from './core/pdfForms'
 
-type Dialog = 'signature' | 'image' | 'preset' | 'settings' | 'export' | 'help' | 'apply' | 'text' | 'save-project' | ''
+type Dialog = 'signature' | 'image' | 'preset' | 'settings' | 'export' | 'help' | 'apply' | 'text' | 'save-project' | 'form' | ''
 type Menu = { x: number; y: number; entries: { label: string; click: () => void }[] }
 type Hit = TextHit & { page: string }
 type PageCopies = { id: string; items: Item[] }
@@ -22,6 +24,7 @@ const pdfFileTypes = '.pdf,application/pdf'
 const photoFileTypes = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
 const percent = (n: number) => `${Math.round(n * 100)}%`
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
+const sourceIds = (pages: Page[]) => new Set(pages.flatMap(page => page.source ? [page.source] : []))
 function takeFiles(event: ChangeEvent<HTMLInputElement>) {
   const files = Array.from(event.currentTarget.files ?? [])
   event.currentTarget.value = ''
@@ -51,6 +54,7 @@ export default function App() {
   const [grid, setGrid] = useState(false), [dark, setDark] = useState(false)
   const [remember, setRemember] = useState(false), [loadedSettings, setLoadedSettings] = useState(false)
   const [dialog, setDialog] = useState<Dialog>(''), [text, setText] = useState<{ page: string; item: Item }>()
+  const [formSourceId, setFormSourceId] = useState<string>()
   const [placement, setPlacement] = useState<Item[]>(), [eyedropper, setEyedropper] = useState<string>()
   const [progress, setProgress] = useState<[number, number]>(), [exportRange, setExportRange] = useState<string>()
   const [menu, setMenu] = useState<Menu>(), [dragging, setDragging] = useState(false), [loading, setLoading] = useState('')
@@ -65,13 +69,34 @@ export default function App() {
   const clipboard = useRef<Item[]>([]), abortExport = useRef<AbortController | undefined>(undefined), searchingId = useRef(0), dragDepth = useRef(0)
   const scrollFrame = useRef(0)
   const navigationScrollTop = useRef<number | undefined>(undefined)
-  const signed = Object.values(sources).some(source => source.signed)
-  const totals = Object.values(sources).reduce((sum, source) => sum + source.bytes.length, 0)
+  const activeSource = page?.source ? sources[page.source] : undefined
+  const formSource = dialog === 'form' && formSourceId ? sources[formSourceId] : undefined
+  const currentSourceIds = sourceIds(pages)
+  const signed = [...currentSourceIds].some(id => sources[id]?.signed)
+  const totals = [...currentSourceIds].reduce((sum, id) => sum + (sources[id]?.bytes.length ?? 0), 0)
   const viewport = continuous && pages.length ? pages.reduce((max, p) => { const size = pageSize(p.w, p.h, p.rotation); return { w: Math.max(max.w, size.w), h: Math.max(max.h, size.h) } }, { w: 0, h: 0 }) : page ? pageSize(page.w, page.h, page.rotation) : { w: 595, h: 842 }
   const scale = zoom === 'width' ? Math.max(.25, Math.min(4, (workspaceSize.w - 68) / viewport.w)) : zoom === 'page' ? Math.max(.25, Math.min(1.6, (workspaceSize.w - 68) / viewport.w, (workspaceSize.h - 68) / viewport.h)) : zoom
   const showToast = (text: string, error = false) => setToast({ text, error })
   const report = (error: unknown) => showToast(error instanceof Error ? error.message : String(error), true)
   const closeDialog = () => setDialog('')
+
+  useEffect(() => {
+    const active = sourceIds(sheet.pages)
+    const inactive = Object.values(sources).filter(source => !active.has(source.id))
+    if (!inactive.length) return
+    const saved = new Set<string>()
+    for (const step of [...editor.past, ...editor.future]) {
+      for (const page of step.pages) if (page.source) saved.add(page.source)
+    }
+    const expired = inactive.filter(source => !saved.has(source.id))
+    if (!expired.length) return
+    setSources(current => {
+      const next = { ...current }
+      for (const source of expired) if (next[source.id] === source) delete next[source.id]
+      return next
+    })
+    for (const source of expired) void source.doc.loadingTask.destroy().catch(() => {})
+  }, [sources, sheet, editor.past, editor.future])
 
   useEffect(() => {
     const media = matchMedia(narrowLayout)
@@ -231,6 +256,25 @@ export default function App() {
         showToast('PDF ready. Reorder or edit the pages before downloading.')
       } catch (error) { report(error) } finally { setLoading('') }
     })
+  }
+  function openForm() {
+    if (!activeSource?.hasForm || loading) return
+    setFormSourceId(activeSource.id)
+    setDialog('form')
+  }
+  async function fillForm(edits: FormEdits) {
+    if (!formSource || loading) return
+    setLoading('Applying form changes…')
+    try {
+      const { applyFormEdits } = await import('./core/pdfForms')
+      const bytes = await applyFormEdits(formSource.bytes, edits)
+      const { source } = await openPdf(bytes, formSource.name)
+      setSources(current => ({ ...current, [source.id]: source }))
+      editor.change(sheet => ({ ...sheet, pages: sheet.pages.map(page => page.source === formSource.id ? { ...page, source: source.id } : page) }))
+      dismissSearch()
+      closeDialog()
+      showToast('Form changes applied.')
+    } finally { setLoading('') }
   }
   function choose(next: Tool) {
     if (next === 'signature' || next === 'image') { setDialog(next); return }
@@ -498,7 +542,7 @@ export default function App() {
     else showToast('To merge several files, drop PDFs only.', true)
   }}>
     <Header name={name} dirty={dirty} canUndo={Boolean(editor.past.length)} canRedo={Boolean(editor.future.length)} open={openPicker} undo={editor.undo} redo={editor.redo} settings={() => setDialog('settings')} download={() => beginExport()} close={() => newDocument(resetWorkspace)} utilityStart={utilityStart} />
-    {!utilityStart && <Toolbar active={tool} hasDocument={Boolean(page)} choose={choose} />}
+    {!utilityStart && <Toolbar active={tool} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={showSearch} fill={openForm} />}
     <div className={`editor-layout ${page ? '' : 'empty-layout'} ${left ? '' : 'left-collapsed'} ${right ? '' : 'right-collapsed'}`}>
       <aside className="left-panel" aria-label="Pages"><div className="sidebar-title">{left ? <><span>Pages {pages.length > 0 && <small>{pages.length}</small>}</span><IconButton icon={PanelLeftClose} label="Collapse pages" click={() => setLeft(false)} /></> : <IconButton icon={PanelLeftOpen} label="Expand pages" click={showPages} />}</div>
       {left && (pages.length ? <div className="pages-content"><ol className="thumbnails">{pages.map((p, n) => <Thumbnail page={p} sources={sources} key={p.id} index={n} active={p.id === active} onClick={() => { go(n); if (compact) setLeft(false) }} onMenu={e => { e.stopPropagation(); pageMenu(e, p, n) }} onReorder={movePage} />)}</ol><div className="page-actions"><IconButton icon={Plus} label="Add blank page" click={blank} /><IconButton icon={FilePlus2} label="Insert pages from another PDF" click={() => insertInput.current?.click()} /><IconButton icon={RotateCw} label="Rotate current page" click={() => page && editor.editPage(page.id, p => ({ ...p, rotation: (p.rotation + 90) % 360 }))} /><IconButton icon={Save} label="Save editable project" click={() => setDialog('save-project')} /></div></div> : <div className="empty-pages"><FileText size={23} strokeWidth={1.6} /><strong>No pages yet</strong><span>Open a PDF to see its pages.</span></div>)}</aside>
@@ -526,6 +570,7 @@ export default function App() {
     <input ref={photosInput} aria-label="Choose images to convert" type="file" accept={photoFileTypes} multiple hidden onChange={e => createPhotoDocument(takeFiles(e))} />
     {menu && <div role="menu" className="context-menu" style={{ left: Math.max(4, Math.min(window.innerWidth - 200, menu.x)), top: Math.max(4, Math.min(window.innerHeight - 40 - menu.entries.length * 35, menu.y)) }}>{menu.entries.map(entry => <button role="menuitem" key={entry.label} onClick={() => { setMenu(undefined); entry.click() }}>{entry.label}</button>)}</div>}
     {(dialog === 'signature' || dialog === 'image') && <AssetLibrary key={dialog} initialKind={dialog} assets={assets} change={setAssets} close={closeDialog} canInsert={Boolean(page)} report={report} insert={asset => startPlacement([assetItem(asset, 0, 0)])} />}
+    {formSource && <FormDialog key={formSource.id} source={formSource} close={closeDialog} apply={fillForm} />}
     {dialog === 'preset' && <PresetLibrary presets={presets} change={setPresets} selection={selection} assets={assets} canPlace={Boolean(page)} place={p => startPlacement(p.items)} close={closeDialog} report={report} />}
     {dialog === 'text' && text && <TextDialog item={text.item} close={closeDialog} save={i => void saveText(i)} />}
     {dialog === 'export' && <ExportDialog name={name} pages={pages} initial={exportRange} signed={signed} close={closeDialog} run={choice => void runExport(choice)} progress={progress} cancel={() => abortExport.current?.abort()} />}

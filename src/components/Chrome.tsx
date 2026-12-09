@@ -1,4 +1,5 @@
-import { ArrowDownToLine, CalendarDays, CircleHelp, Eraser, FileCheck2, FilePlus2, FileText, FolderOpen, Hand, Highlighter, ImagePlus, Minus, MousePointer2, Pencil, Redo2, Replace, Settings, Square, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
+import { Fragment } from 'react'
+import { ArrowDownToLine, CalendarDays, CircleHelp, Eraser, FileCheck2, FilePenLine, FilePlus2, FileText, FolderOpen, Hand, Highlighter, ImagePlus, Minus, MousePointer2, Pencil, Redo2, Replace, Search, Settings, Square, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
 import type { Tool } from '../core/model'
 import { editorLaunches, type EditorLaunch } from '../editorLaunch'
 
@@ -26,8 +27,16 @@ export function Header({ name, dirty, canUndo, canRedo, open, undo, redo, settin
   </header>
 }
 
-export function Toolbar({ active, hasDocument, choose }: { active: Tool; hasDocument: boolean; choose: (tool: Tool) => void }) {
-  return <nav className="toolbar" aria-label="PDF editing tools"><div className="toolbar-scroll">{toolGroups.map((group, n) => <div className="tool-group" key={n}>{group.map(({ tool, short, label, icon: Icon, key }) => <button key={tool} className={`tool-button ${active === tool ? 'active' : ''}`} title={key ? `${label} (${key})` : label} aria-label={label} aria-pressed={active === tool} disabled={!hasDocument && tool !== 'image' && tool !== 'select'} onClick={() => choose(tool)}><Icon size={19} strokeWidth={1.75} /><span>{short}</span></button>)}</div>)}</div></nav>
+export function Toolbar({ active, hasDocument, hasForm, choose, find, fill }: { active: Tool; hasDocument: boolean; hasForm: boolean; choose: (tool: Tool) => void; find: () => void; fill: () => void }) {
+  return <nav className="toolbar" aria-label="PDF editing tools"><div className="toolbar-scroll">
+    {toolGroups.map((group, n) => <Fragment key={n}>
+      <div className="tool-group">{group.map(({ tool, short, label, icon: Icon, key }) => <button type="button" key={tool} className={`tool-button ${active === tool ? 'active' : ''}`} title={key ? `${label} (${key})` : label} aria-label={label} aria-pressed={active === tool} disabled={!hasDocument && tool !== 'image' && tool !== 'select'} onClick={() => choose(tool)}><Icon size={19} strokeWidth={1.75} /><span>{short}</span></button>)}</div>
+      {n === 0 && <div className="tool-group">
+        <button type="button" className="tool-button" title="Find text (⌘/Ctrl F)" aria-label="Find text" disabled={!hasDocument} onClick={find}><Search size={19} strokeWidth={1.75} /><span>Find</span></button>
+        {hasForm && <button type="button" className="tool-button" title="Fill PDF form" onClick={fill}><FilePenLine size={19} strokeWidth={1.75} /><span>Fill form</span></button>}
+      </div>}
+    </Fragment>)}
+  </div></nav>
 }
 
 export function Welcome({ open, project, launch }: { open: () => void; project: () => void; launch?: EditorLaunch }) {

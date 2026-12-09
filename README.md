@@ -27,6 +27,7 @@ The browser tests exercise the production build under `/PDF_Editor/`. Set `VERIF
 - Choose **Images to PDF** to turn JPG, PNG, or WebP files into an editable PDF with one image per page.
 - Scroll in the PDF workspace to read from one page to the next. Use the page-view button in the bottom bar to switch to single-page view.
 - Choose a tool, then click or drag on a page. Select an element to adjust its properties. Double-click text to edit it. Shift-click to select multiple elements. The Pages sidebar offers rotation, reordering, page insertion, duplication and extraction through selected-page export.
+- Choose **Find** in the toolbar to search a PDF's text. For a fillable PDF, choose **Fill form** to update its text fields, checkboxes and choices. Select **Apply changes** to preview the updated form. Undo and Redo also work for form changes.
 - Use **Image** on the toolbar and choose **Image** for ordinary images and stamps, or **Signature** to upload or draw an authorized signature. Select a placed object or group to preview and apply copies across pages. Open **Signing presets** from **Help and shortcuts** to create or reuse a signing block.
 - After placing a signature, use **Copy signature to all pages** in Properties to repeat it at the same relative position. Undo removes the copies in one step.
 - Use **Replace Text** on extracted text or drag over a manually selected region. Visual replacement and whiteout hide existing content on the page. Choose **Permanent replacement** in the Replace Text dialog when the underlying content must be removed from the exported file.
@@ -35,7 +36,7 @@ The browser tests exercise the production build under `/PDF_Editor/`. Set `VERIF
 
 ## PDF export behavior
 
-Standard export preserves original page content and searchable text. A full export with the original page order keeps supported form fields and their existing values. Assembled and extracted PDFs flatten supported form appearances. The editor displays form appearances. Interactive form filling and XFA editing are outside its scope.
+Standard export preserves original page content and searchable text. A full export with the original page order keeps supported form fields interactive, including changes made with **Fill form**. Assembled and extracted PDFs flatten supported form appearances. XFA and scripted form behavior are outside the form filler's scope.
 
 Visual replacement estimates font size and position from extracted text. Text in scanned files requires manual region selection. Text matching is approximate for unusual fonts and rotated text within a page. Standard export embeds DejaVu font subsets for supported searchable text styles. Complex scripts such as Hindi, unsupported characters and styles that require browser shaping are painted as high-resolution overlays using locally bundled fonts.
 

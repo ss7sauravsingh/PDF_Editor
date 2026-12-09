@@ -9,7 +9,7 @@ import { linesFor, loadImage, loadItemFonts, makeCanvas, paintItem, paintItems, 
 GlobalWorkerOptions.workerSrc = worker
 const resource = (dir: string) => new URL(`../pdf-resources/${dir}/`, document.baseURI).href
 
-export type Source = { id: string; name: string; bytes: Uint8Array; doc: PDFDocumentProxy; signed: boolean }
+export type Source = { id: string; name: string; bytes: Uint8Array; doc: PDFDocumentProxy; signed: boolean; hasForm: boolean }
 export type Sources = Record<string, Source>
 export type TextHit = { text: string; x: number; y: number; w: number; h: number; size: number; font: string }
 export const pdfByteLimit = 300_000_000
@@ -23,7 +23,7 @@ export async function openPdf(bytes: Uint8Array, name: string, id: string = uid(
     const [doc, structure] = await Promise.all([task.promise, PDFDocument.load(bytes, { updateMetadata: false })])
     if (!doc.numPages) throw new Error('The PDF does not contain any pages.')
     const signed = structure.context.enumerateIndirectObjects().some(([, obj]) => obj instanceof PDFDict && (obj.get(PDFName.of('Type'))?.toString() === '/Sig' || obj.has(PDFName.of('ByteRange'))))
-    const source: Source = { id, name, bytes, doc, signed }
+    const source: Source = { id, name, bytes, doc, signed, hasForm: structure.catalog.has(PDFName.of('AcroForm')) }
     const pages: Page[] = []
     for (let i = 0; i < doc.numPages; i++) {
       const page = await doc.getPage(i + 1)
@@ -125,9 +125,11 @@ function stripAutomaticActions(doc: PDFDocument) {
   for (const page of doc.getPages()) {
     page.node.delete(key('AA'))
     const annotations = page.node.lookupMaybe(key('Annots'), PDFArray)
-    for (let index = 0; index < (annotations?.size() ?? 0); index++) {
-      const annotation = annotations?.lookupMaybe(index, PDFDict)
-      if (!annotation) continue
+    if (!annotations) continue
+    for (let index = annotations.size() - 1; index >= 0; index--) {
+      const annotation = annotations.lookupMaybe(index, PDFDict)
+      // Flattening can delete a widget object while leaving its reference in the page.
+      if (!annotation) { annotations.remove(index); continue }
       annotation.delete(key('AA'))
       const action = annotation.lookupMaybe(key('A'), PDFDict)
       if (!action) continue
@@ -135,6 +137,7 @@ function stripAutomaticActions(doc: PDFDocument) {
       if (type !== '/URI' && type !== '/GoTo') annotation.delete(key('A'))
       else action.delete(key('Next'))
     }
+    if (!annotations.size()) page.node.delete(key('Annots'))
   }
 }
 
