@@ -1,0 +1,158 @@
+.split-document {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--brand-line);
+  border-radius: 16px;
+  background: var(--brand-stone);
+}
+.split-document.is-over { outline: 2px solid var(--brand-accent); outline-offset: -2px; }
+.split-document > svg { color: var(--brand-accent); }
+.split-document strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.split-document p, .split-gallery p, .split-output p, .split-help {
+  color: var(--brand-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.split-document p { margin-top: 2px; }
+.split-document button { white-space: nowrap; }
+.split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 310px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "gallery settings" "gallery output";
+  gap: 14px 18px;
+  align-items: start;
+}
+.split-settings, .split-gallery, .split-output {
+  min-width: 0;
+  display: grid;
+  gap: 11px;
+  padding: 17px;
+  border: 1px solid var(--brand-line);
+  border-radius: 20px;
+}
+.split-gallery { grid-area: gallery; background: #fffefa; }
+.split-settings { grid-area: settings; }
+.split-output { grid-area: output; background: var(--brand-stone); }
+.split-layout h2, .split-modes legend { font-size: 19px; font-weight: 670; letter-spacing: -.035em; }
+.split-modes { display: grid; gap: 6px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.split-modes legend { margin-bottom: 9px; padding: 0; }
+.split-modes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid var(--brand-line);
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 580;
+  cursor: pointer;
+}
+.split-modes label:has(:checked) { border-color: #95b7a7; background: var(--brand-tint); color: var(--brand-accent); }
+.split-modes input { margin: 0; accent-color: var(--brand-accent); }
+.split-field { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 600; }
+.split-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 9px;
+  border: 1px solid #becbc3;
+  border-radius: 9px;
+  background: #fffefa;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 450;
+}
+.split-field span { color: var(--brand-muted); font-size: 12px; font-weight: 400; }
+.split-error {
+  border-radius: 8px;
+  background: #fff2ef;
+  color: #8b342c;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pdf-tool-main > .split-error { margin-bottom: 12px; }
+.split-output .split-error { color: #8b342c; }
+.split-ranges { display: grid; gap: 8px; }
+.split-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 6px; }
+.split-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+  min-height: 38px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-accent);
+  font-size: 13px;
+  font-weight: 610;
+  cursor: pointer;
+}
+.split-text:not(:disabled):hover { text-decoration: underline; }
+.split-text:disabled, .split-icon:disabled { opacity: .44; cursor: default; }
+.split-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--brand-line);
+  border-radius: 9px;
+  background: #fffefa;
+  color: var(--brand-accent);
+  cursor: pointer;
+}
+.split-icon:not(:disabled):hover { background: var(--brand-tint); }
+.split-gallery-head { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+.split-gallery-head p { margin-top: 4px; }
+.split-actions { flex: none; display: flex; align-items: center; gap: 14px; }
+.split-page-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(93px, 1fr)); gap: 8px; }
+.split-page {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 7px 4px;
+  border: 1px solid var(--brand-line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 550;
+}
+button.split-page:not(:disabled) { cursor: pointer; }
+button.split-page:not(:disabled):hover { border-color: var(--brand-accent); }
+.split-page[aria-pressed="true"], .split-page.is-included { background: var(--brand-tint); border-color: #80aa97; }
+.split-page .pdf-tool-preview { width: min(100%, 88px); height: 101px; border-radius: 6px; }
+.split-page .split-check { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--brand-accent); color: white; }
+.split-pagination { display: flex; justify-content: center; align-items: center; gap: 10px; color: var(--brand-muted); font-size: 13px; }
+.split-output .split-warning { color: #694519; font-size: 12px; line-height: 1.5; }
+.split-output label.split-warning { display: flex; align-items: flex-start; gap: 7px; }
+.split-warning input { accent-color: var(--brand-accent); }
+.split-ready { display: flex; align-items: center; gap: 8px; color: var(--brand-accent); font-size: 13px; overflow-wrap: anywhere; }
+.split-ready svg { flex: none; }
+
+@media (max-width: 760px) {
+  .split-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "settings" "gallery" "output"; }
+  .split-settings, .split-gallery, .split-output { padding: 13px; }
+}
+@media (max-width: 460px) {
+  .split-document { padding-inline: 10px; gap: 7px; }
+  .split-document button { padding-inline: 9px; }
+  .split-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .split-modes label { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 4px; text-align: center; }
+  .split-page-grid { grid-template-columns: repeat(auto-fill, minmax(73px, 1fr)); gap: 6px; }
+  .split-page .pdf-tool-preview { height: 80px; }
+  .split-page { padding-inline: 2px; }
+  .split-actions { gap: 10px; }
+}

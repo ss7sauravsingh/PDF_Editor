@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Download, FileStack, FileText, GripVertical, Plus, ShieldCheck, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CheckCircle2, Download, FileStack, GripVertical, Plus, Upload, X } from 'lucide-react'
 import '@fontsource-variable/inter'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
+import { PdfPreview, PdfToolIntro } from '../site/PdfTool'
 import type { Page } from '../core/model'
 import type { Source } from '../core/pdf'
 import '../theme.css'
 import '../site/styles.css'
+import '../site/pdf-tool.css'
 import './styles.css'
 
 type MergeFile = { source: Source; pages: Page[] }
@@ -16,38 +18,6 @@ const defaultName = 'merged.pdf'
 const countLabel = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
-
-function FilePreview({ source }: { source: Source }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const canvas = ref.current!
-    let active = true
-    let task: ReturnType<typeof import('../core/pdf')['renderPage']> | undefined
-    const observer = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting) return
-      observer.disconnect()
-      try {
-        const [{ renderPage }, page] = await Promise.all([import('../core/pdf'), source.doc.getPage(1)])
-        if (!active) return
-        const { width, height } = page.getViewport({ scale: 1 })
-        const scale = Math.min(124 / width, 144 / height)
-        task = renderPage(page, canvas, scale, page.rotate)
-        await task.promise
-        if (active) setReady(true)
-      } catch {
-        // Keep the file icon if the source cannot render a thumbnail.
-      }
-    }, { rootMargin: '160px' })
-    observer.observe(canvas)
-    return () => { active = false; observer.disconnect(); task?.cancel() }
-  }, [source])
-
-  return <span className="merge-preview" aria-hidden="true">
-    {!ready && <FileText size={21} />}
-    <canvas ref={ref} data-ready={ready ? 'true' : undefined} />
-  </span>
-}
 
 function Merge() {
   const [files, setFiles] = useState<MergeFile[]>([])
@@ -183,7 +153,7 @@ function Merge() {
 
   return <>
     <SiteHeader page="tool" />
-    <main id="main" className="site-container merge-main" onDragEnter={event => {
+    <main id="main" className="site-container pdf-tool-main" onDragEnter={event => {
       if (!event.dataTransfer.types.includes('Files')) return
       event.preventDefault()
       dragDepth.current++
@@ -197,31 +167,24 @@ function Merge() {
       event.preventDefault()
       event.dataTransfer.dropEffect = progress ? 'none' : 'copy'
     }} onDrop={dropFiles}>
-      <a href="../#pdf-tools" className="merge-back"><ArrowLeft size={15} aria-hidden="true" /> All PDF tools</a>
-      <div className="merge-intro">
-        <div>
-          <h1>Merge PDF</h1>
-          <p>Arrange your PDFs in the order you want and combine them into one file.</p>
-        </div>
-        <span className="merge-private"><ShieldCheck size={19} aria-hidden="true" /> Your files stay on your device</span>
-      </div>
+      <PdfToolIntro title="Merge PDF" description="Arrange your PDFs in the order you want and combine them into one file." />
       <input ref={input} type="file" accept=".pdf,application/pdf" aria-label="Choose PDFs to merge" multiple hidden onChange={event => {
         const incoming = Array.from(event.currentTarget.files ?? [])
         event.currentTarget.value = ''
         void add(incoming)
       }} />
       {errors.length > 0 && <ul className="merge-errors" role="alert">{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>}
-      <span className="merge-status" role="status">{progress || message}</span>
-      {!files.length ? <section className={`merge-drop${fileDrag ? ' is-over' : ''}`} aria-label="Drop PDFs here">
-        <span className="merge-drop-icon"><FileStack size={31} strokeWidth={1.6} aria-hidden="true" /></span>
+      <span className="pdf-tool-status" role="status">{progress || message}</span>
+      {!files.length ? <section className={`pdf-tool-drop${fileDrag ? ' is-over' : ''}`} aria-label="Drop PDFs here">
+        <span className="pdf-tool-drop-icon"><FileStack size={31} strokeWidth={1.6} aria-hidden="true" /></span>
         <h2>Drop PDFs here</h2>
-        <button className="merge-primary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose PDFs</button>
+        <button className="pdf-tool-primary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose PDFs</button>
         <span>{progress || 'Add at least two PDF files'}</span>
       </section> : <div className="merge-layout">
         <section className={`merge-queue${fileDrag ? ' is-over' : ''}`} aria-labelledby="merge-files">
           <div className="merge-queue-head">
             <div><h2 id="merge-files">Files in order</h2><p>Drag files or use the arrows to reorder.</p></div>
-            <button className="merge-secondary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Plus size={17} aria-hidden="true" /> Add PDFs</button>
+            <button className="pdf-tool-secondary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Plus size={17} aria-hidden="true" /> Add PDFs</button>
           </div>
           <ol className="merge-list" aria-label="Merge order">{files.map(({ source, pages }, index) => <li key={source.id} className={rowDrag === source.id ? 'is-target' : ''} draggable={!progress}
             onDragStart={event => { event.dataTransfer.setData(dragType, source.id); event.dataTransfer.effectAllowed = 'move' }} onDragEnd={() => setRowDrag(undefined)}
@@ -237,7 +200,7 @@ function Merge() {
               setRowDrag(undefined)
             }}>
             <GripVertical className="merge-grip" size={17} aria-hidden="true" />
-            <FilePreview source={source} />
+            <PdfPreview source={source} />
             <div className="merge-file"><span title={source.name}>{source.name}</span><small>{countLabel(pages.length, 'page')} · {fileSize(source.bytes.length)}</small></div>
             <div className="merge-row-actions">
               <button type="button" aria-label={`Move ${source.name} up`} title="Move up" disabled={Boolean(progress) || !index} onClick={() => move(index, index - 1)}><ArrowUp size={16} /></button>
@@ -252,13 +215,13 @@ function Merge() {
           <p>{countLabel(files.length, 'file')} · {countLabel(totalPages, 'page')} · {fileSize(totalBytes)} input</p>
           {result ? <>
             <div className="merge-ready"><CheckCircle2 size={20} aria-hidden="true" /><span>{result.name}</span></div>
-            <button className="merge-primary" type="button" onClick={() => { void import('../core/files').then(({ download }) => download(result.name, result.blob, 'application/pdf')).catch(error => setErrors([errorText(error)])) }}><Download size={18} aria-hidden="true" /> Download merged PDF</button>
+            <button className="pdf-tool-primary" type="button" onClick={() => { void import('../core/files').then(({ download }) => download(result.name, result.blob, 'application/pdf')).catch(error => setErrors([errorText(error)])) }}><Download size={18} aria-hidden="true" /> Download merged PDF</button>
             <button className="merge-clear" type="button" onClick={reset}>Merge more PDFs</button>
           </> : <form onSubmit={event => { event.preventDefault(); void save() }}>
             <label className="merge-name">Output file name<input value={filename} maxLength={180} disabled={Boolean(progress)} onChange={event => setFilename(event.target.value)} required /></label>
             {hasForms && <p className="merge-warning">Form fields keep their visible values and become read-only in the merged PDF.</p>}
             {signed && <label className="merge-warning merge-approve"><input type="checkbox" checked={approved} disabled={Boolean(progress)} onChange={event => setApproved(event.target.checked)} /> I have approval to combine these files. Existing certificate-based signatures will be invalidated or removed.</label>}
-            <button className="merge-primary" type="submit" disabled={Boolean(progress) || !canMerge}><FileStack size={18} aria-hidden="true" /> {progress || 'Merge and download'}</button>
+            <button className="pdf-tool-primary" type="submit" disabled={Boolean(progress) || !canMerge}><FileStack size={18} aria-hidden="true" /> {progress || 'Merge and download'}</button>
             {files.length === 1 && <p>Add one more PDF to merge.</p>}
           </form>}
         </section>

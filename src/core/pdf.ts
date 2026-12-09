@@ -160,7 +160,7 @@ function stripAutomaticActions(doc: PDFDocument) {
 
 export type ExportOptions = { pages: Page[]; sanitized: boolean; includeReview: boolean; dpi: number; quality: number; signal?: AbortSignal; progress?: (done: number, total: number) => void }
 
-async function copyExportPages(out: PDFDocument, sources: Sources, pages: Page[], signal?: AbortSignal) {
+async function copyExportPages(out: PDFDocument, sources: Sources, pages: Page[], signal?: AbortSignal, preparedSources?: Map<string, PDFDocument>) {
   const groups = new Map<string, number[]>()
   for (const [index, page] of pages.entries()) {
     if (!page.source) continue
@@ -171,12 +171,16 @@ async function copyExportPages(out: PDFDocument, sources: Sources, pages: Page[]
   const copies: Array<PDFPage | undefined> = []
   for (const [id, group] of groups) {
     signal?.throwIfAborted()
-    const source = await PDFDocument.load(sources[id].bytes, { updateMetadata: false })
-    // Reassembled PDFs have no shared AcroForm tree. Preserve field appearances.
-    if (source.catalog.has(PDFName.of('AcroForm'))) {
-      const form = source.getForm()
-      form.getFields().filter(f => f.constructor.name === 'PDFSignature').forEach(f => form.removeField(f))
-      form.flatten({ updateFieldAppearances: false })
+    let source = preparedSources?.get(id)
+    if (!source) {
+      source = await PDFDocument.load(sources[id].bytes, { updateMetadata: false })
+      // Reassembled PDFs have no shared AcroForm tree. Preserve field appearances.
+      if (source.catalog.has(PDFName.of('AcroForm'))) {
+        const form = source.getForm()
+        form.getFields().filter(f => f.constructor.name === 'PDFSignature').forEach(f => form.removeField(f))
+        form.flatten({ updateFieldAppearances: false })
+      }
+      preparedSources?.set(id, source)
     }
     const copied = await out.copyPages(source, group.map(index => pages[index].index))
     group.forEach((index, offset) => { copies[index] = copied[offset] })
@@ -184,7 +188,7 @@ async function copyExportPages(out: PDFDocument, sources: Sources, pages: Page[]
   return copies
 }
 
-export async function exportPdf(sources: Sources, options: ExportOptions) {
+export async function exportPdf(sources: Sources, options: ExportOptions, preparedSources?: Map<string, PDFDocument>) {
   const { pages, sanitized, includeReview, dpi, quality, signal, progress } = options
   if (!pages.length) throw new Error('Select at least one page to export.')
   if (!sanitized && pages.some(p => p.items.some(isPermanent))) throw new Error('Pages with permanent redactions require sanitized export.')
@@ -194,7 +198,7 @@ export async function exportPdf(sources: Sources, options: ExportOptions) {
   const out = inPlace ? await PDFDocument.load(first.bytes, { updateMetadata: false }) : await PDFDocument.create({ updateMetadata: false })
   // Do not advertise carried-over signature fields as valid after editing.
   if (inPlace && first.signed) out.getForm().getFields().filter(f => f.constructor.name === 'PDFSignature').forEach(f => out.getForm().removeField(f))
-  const copies = !sanitized && !inPlace ? await copyExportPages(out, sources, pages, signal) : []
+  const copies = !sanitized && !inPlace ? await copyExportPages(out, sources, pages, signal, preparedSources) : []
   const fonts = new Map<string, PDFFont>()
   let fontkitRegistered = false
   for (const [index, p] of pages.entries()) {

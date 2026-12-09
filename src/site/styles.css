@@ -23,11 +23,12 @@ h1, h2, h3, p { margin: 0; }
   top: 12px;
   left: 12px;
   padding: 12px;
+  clip-path: inset(50%);
   transform: translateY(calc(-100% - 12px));
   border-radius: 8px;
   background: white;
 }
-.skip-link:focus { transform: none; }
+.skip-link:focus { clip-path: none; transform: none; }
 
 .site-header { border-bottom: 1px solid var(--brand-line); }
 .header-inner, .site-header nav, .wordmark, .header-editor { display: flex; align-items: center; }
