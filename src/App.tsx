@@ -10,6 +10,7 @@ import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, typ
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
 import { useEditor } from './core/store'
+import { getEditorLaunch } from './editorLaunch'
 
 type Dialog = 'signature' | 'image' | 'preset' | 'settings' | 'export' | 'help' | 'apply' | 'text' | 'save-project' | ''
 type Menu = { x: number; y: number; entries: { label: string; click: () => void }[] }
@@ -40,6 +41,7 @@ export default function App() {
   const selection = page?.items.filter(i => selected.includes(i.id)) ?? []
   const dirty = sheet !== editor.checkpoint
   const [sources, setSources] = useState<Sources>(emptySources), [name, setName] = useState('')
+  const launch = getEditorLaunch(location.search)
   const [compact, setCompact] = useState(() => matchMedia(narrowLayout).matches)
   const [left, setLeft] = useState(!compact), [right, setRight] = useState(!compact)
   const [zoom, setZoom] = useState<number | 'page' | 'width'>('page'), [continuous, setContinuous] = useState(true)
@@ -490,7 +492,7 @@ export default function App() {
       <aside className="left-panel" aria-label="Pages"><div className="sidebar-title">{left ? <><span>Pages {pages.length > 0 && <small>{pages.length}</small>}</span><IconButton icon={PanelLeftClose} label="Collapse pages" click={() => setLeft(false)} /></> : <IconButton icon={PanelLeftOpen} label="Expand pages" click={showPages} />}</div>
       {left && (pages.length ? <div className="pages-content"><ol className="thumbnails">{pages.map((p, n) => <Thumbnail page={p} sources={sources} key={p.id} index={n} active={p.id === active} onClick={() => { go(n); if (compact) setLeft(false) }} onMenu={e => { e.stopPropagation(); pageMenu(e, p, n) }} onReorder={movePage} />)}</ol><div className="page-actions"><IconButton icon={Plus} label="Add blank page" click={blank} /><IconButton icon={FilePlus2} label="Insert pages from another PDF" click={() => insertInput.current?.click()} /><IconButton icon={RotateCw} label="Rotate current page" click={() => page && editor.editPage(page.id, p => ({ ...p, rotation: (p.rotation + 90) % 360 }))} /><IconButton icon={Save} label="Save editable project" click={() => setDialog('save-project')} /></div></div> : <div className="empty-pages"><FileText size={23} strokeWidth={1.6} /><strong>No pages yet</strong><span>Open a PDF to see its pages.</span></div>)}</aside>
       <main className={`workspace ${page ? 'has-document' : 'no-document'} ${dragging ? 'file-drag' : ''}`} aria-label="PDF workspace" tabIndex={page ? 0 : undefined} ref={workspace} onScroll={scrollPages}>
-        {!page ? <Welcome open={() => pdfInput.current?.click()} project={() => projectInput.current?.click()} merge={() => mergeInput.current?.click()} extract={() => extractInput.current?.click()} photos={() => photosInput.current?.click()} /> : <>
+        {!page ? <Welcome launch={launch} open={() => pdfInput.current?.click()} project={() => projectInput.current?.click()} merge={() => mergeInput.current?.click()} extract={() => extractInput.current?.click()} photos={() => photosInput.current?.click()} /> : <>
           {(searchOpen || signed || placement || eyedropper) && <div className="workspace-banners">
           {searchOpen && <form className="search-strip" onSubmit={e => { e.preventDefault(); void runSearch() }}><Search size={16} /><input ref={searchInput} aria-label="Search PDF text" placeholder="Search document text" value={query} onChange={e => setQuery(e.target.value)} /><button className="secondary">Find</button><span>{searching ? 'Searching…' : matches.length ? `${hit + 1} / ${matches.length}` : ''}</span><IconButton icon={ArrowUp} label="Previous match" disabled={!matches.length} click={() => navigateHit(matches, hit - 1)} /><IconButton icon={ArrowDown} label="Next match" disabled={!matches.length} click={() => navigateHit(matches, hit + 1)} /><IconButton icon={X} label="Close search" click={dismissSearch} /></form>}
           {signed && <p className="warning compact">A certificate-based signature was detected. Get approval before altering an executed agreement.</p>}

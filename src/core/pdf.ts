@@ -7,7 +7,7 @@ import { isPermanent, isText, uid, type Item, type Page, type Sheet } from './mo
 import { linesFor, loadImage, loadItemFonts, makeCanvas, paintItem, paintItems, sortedItems, textStyle } from './paint'
 
 GlobalWorkerOptions.workerSrc = worker
-const resource = (dir: string) => new URL(`${import.meta.env.BASE_URL}pdf-resources/${dir}/`, document.baseURI).href
+const resource = (dir: string) => new URL(`../pdf-resources/${dir}/`, document.baseURI).href
 
 export type Source = { id: string; name: string; bytes: Uint8Array; doc: PDFDocumentProxy; signed: boolean }
 export type Sources = Record<string, Source>

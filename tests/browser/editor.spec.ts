@@ -31,7 +31,7 @@ async function clickPage(page: Page, x = .25, y = .22) {
 }
 
 test('merges PDFs and downloads ordered page groups in one archive', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./edit-pdf/')
   const first = { name: 'First.pdf', mimeType: 'application/pdf', buffer: await fixture(2) }
   const second = { name: 'Second.pdf', mimeType: 'application/pdf', buffer: await fixture(1) }
   const choose = page.waitForEvent('filechooser')
@@ -64,8 +64,8 @@ test('merges PDFs and downloads ordered page groups in one archive', async ({ pa
   await expect(page.locator('.page-wrap')).toHaveCount(3)
 })
 
-test('extracts selected pages directly from the home screen', async ({ page }) => {
-  await page.goto('./')
+test('extracts selected pages directly from the editor start screen', async ({ page }) => {
+  await page.goto('./edit-pdf/')
   const choose = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Split or extract pages' }).click()
   await (await choose).setFiles({ name: 'Original.pdf', mimeType: 'application/pdf', buffer: await fixture(3) })
@@ -87,7 +87,7 @@ test('converts JPG and PNG images on a phone-sized screen without uploading the 
     if (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(url)
   })
   await page.setViewportSize({ width: 390, height: 760 })
-  await page.goto('./')
+  await page.goto('./edit-pdf/')
   const choose = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Images to PDF' }).click()
   const images = await page.evaluate(() => {
@@ -117,7 +117,7 @@ test('converts JPG and PNG images on a phone-sized screen without uploading the 
 
 test('keeps the document and page controls usable on a narrow screen', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 760 })
-  await page.goto('./')
+  await page.goto('./edit-pdf/')
   const workspace = page.getByRole('main', { name: 'PDF workspace' })
   await expect(page.getByRole('heading', { name: 'PDF Editor' })).toBeVisible()
   await expect.poll(async () => Math.round((await workspace.boundingBox())!.width)).toBe(390)
@@ -140,7 +140,7 @@ test('edits a 20-page PDF and reopens a local project without sending document d
   page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(request.url()) })
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
-  await page.goto('./')
+  await page.goto('./edit-pdf/')
   await expect(page).toHaveTitle('PDF Editor')
   await expect(page.getByRole('heading', { name: 'PDF Editor' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('welcome.png') })
@@ -205,7 +205,7 @@ test('edits a 20-page PDF and reopens a local project without sending document d
 })
 
 test('applies a transparent stamp and sanitizes redacted content into fresh page images', async ({ page }, info) => {
-  await page.goto('./')
+  await page.goto('./edit-pdf/')
   await upload(page, 3)
   const artwork = await page.evaluate(() => {
     const canvas = document.createElement('canvas'); canvas.width = 150; canvas.height = 70

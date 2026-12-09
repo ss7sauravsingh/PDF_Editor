@@ -15,6 +15,15 @@ export default defineConfig({
   build: {
     // Font subsetting loads only during standard exports that need it.
     chunkSizeWarningLimit: 750,
-    rollupOptions: { output: { manualChunks: { 'pdf-renderer': ['pdfjs-dist'], 'pdf-writer': ['pdf-lib'] } } },
+    rollupOptions: {
+      input: { home: 'index.html', editor: 'edit-pdf/index.html' },
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id) {
+          if (id.includes('/node_modules/pdfjs-dist/')) return 'pdf-renderer'
+          if (/\/node_modules\/(?:pdf-lib|@pdf-lib\/(?:standard-fonts|upng)|pako)\//.test(id)) return 'pdf-writer'
+        },
+      },
+    },
   },
 })

@@ -20,6 +20,7 @@ The browser tests exercise the production build under `/PDF_Editor/`. Set `VERIF
 
 ## Use the editor
 
+- On the PDF Ninjaa homepage, choose **Edit PDF** to open the full editor, or select a tool to go straight to its file picker. Tools marked **Coming soon** are planned.
 - Drop a PDF onto the application or choose **Open PDF**.
 - Choose **Merge PDFs** to combine multiple PDFs in the editor. Review or reorder the pages before downloading.
 - Choose **Split or extract pages** to export selected pages as one PDF or split comma-separated groups into individual PDFs in a ZIP. These options are also available under **Download PDF**.
