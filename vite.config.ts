@@ -16,7 +16,7 @@ export default defineConfig({
     // Font subsetting loads only during standard exports that need it.
     chunkSizeWarningLimit: 750,
     rollupOptions: {
-      input: { home: 'index.html', editor: 'edit-pdf/index.html' },
+      input: { home: 'index.html', editor: 'edit-pdf/index.html', about: 'about/index.html' },
       output: {
         onlyExplicitManualChunks: true,
         manualChunks(id) {

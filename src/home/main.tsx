@@ -8,7 +8,9 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import { editorUrl, type EditorLaunch } from '../editorLaunch'
+import { SiteFooter, SiteHeader } from '../site/Chrome'
 import '../theme.css'
+import '../site/styles.css'
 import './styles.css'
 
 const categories = ['All tools', 'Edit & Sign', 'Organize', 'Optimize', 'Convert to PDF', 'Convert from PDF', 'Security'] as const
@@ -64,16 +66,7 @@ function Home() {
 
   return (
     <>
-      <a href="#main" className="skip-link">Skip to content</a>
-      <header className="site-header">
-        <div className="site-container header-inner">
-          <a href="./" className="wordmark"><img className="brand-mark" src="./favicon.svg?v=3" alt="" width={34} height={34} />PDF Ninjaa</a>
-          <nav aria-label="Main navigation">
-            <a href="#pdf-tools">All tools</a>
-            <a href={editorUrl('editor')} className="header-editor">Open editor <ArrowRight size={16} aria-hidden="true" /></a>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader page="home" />
       <main id="main" className="site-container">
         <section className="privacy-hero" aria-labelledby="privacy-heading">
           <p className="hero-label"><ShieldCheck size={17} aria-hidden="true" /> Private by design</p>
@@ -113,13 +106,7 @@ function Home() {
           </div>
         </section>
       </main>
-      <footer className="site-container site-footer">
-        <div className="footer-brand">
-          <a href="./" className="wordmark">PDF Ninjaa</a>
-          <small>Designed by <strong>Saurav Singh</strong></small>
-        </div>
-        <a className="footer-tools" href="#pdf-tools">All PDF tools</a>
-      </footer>
+      <SiteFooter page="home" />
     </>
   )
 }

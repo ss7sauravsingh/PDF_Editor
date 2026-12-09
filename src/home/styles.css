@@ -1,50 +1,3 @@
-:root {
-  font-family: "Inter Variable", Inter, system-ui, sans-serif;
-  color: var(--brand-ink);
-  background: #fffefa;
-  font-synthesis: none;
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
-button { font: inherit; }
-a { color: inherit; text-decoration: none; }
-h1, h2, h3, p { margin: 0; }
-:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 4px; }
-
-.site-container {
-  width: min(1160px, calc(100% - 64px));
-  margin-inline: auto;
-}
-
-.skip-link {
-  position: fixed;
-  z-index: 5;
-  top: 12px;
-  left: 12px;
-  padding: 12px;
-  transform: translateY(calc(-100% - 12px));
-  border-radius: 8px;
-  background: white;
-}
-.skip-link:focus { transform: none; }
-
-.site-header { border-bottom: 1px solid var(--brand-line); }
-.header-inner, .site-header nav, .wordmark, .header-editor { display: flex; align-items: center; }
-.header-inner { min-height: 68px; justify-content: space-between; gap: 16px; }
-.wordmark { width: fit-content; gap: 9px; font-size: 20px; letter-spacing: -.05em; font-weight: 675; white-space: nowrap; }
-.brand-mark { display: block; flex: none; }
-.site-header nav { gap: 24px; font-size: 13px; font-weight: 550; white-space: nowrap; }
-.site-header nav a:hover { color: var(--brand-accent); }
-.header-editor {
-  min-height: 39px;
-  gap: 7px;
-  padding: 0 13px;
-  border: 1px solid var(--brand-line);
-  border-radius: 22px;
-}
-.header-editor:hover { background: var(--brand-tint); border-color: transparent; }
-
 .privacy-hero {
   display: flex;
   flex-direction: column;
@@ -193,23 +146,11 @@ h1, h2, h3, p { margin: 0; }
 }
 .support-action small { color: var(--brand-muted); font-size: 11px; }
 
-.site-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 26px; }
-.footer-brand { display: grid; gap: 4px; }
-.footer-brand small { color: var(--brand-muted); font-size: 12px; white-space: nowrap; }
-.footer-brand strong { color: var(--brand-ink); font-weight: 645; }
-.site-footer .wordmark { font-size: 15px; }
-.footer-tools { font-size: 12px; color: var(--brand-muted); }
-.footer-tools:hover { color: var(--brand-accent); }
-
 @media (max-width: 900px) {
-  .site-container { width: calc(100% - 44px); }
   .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 620px) {
-  .site-container { width: calc(100% - 32px); }
-  .header-inner { min-height: 60px; }
-  .site-header nav > a:first-child { display: none; }
   .privacy-hero { margin-top: 9px; padding: 31px 0 33px; }
   .privacy-hero h1 { font-size: clamp(38px, 9.9vw, 57px); }
   .hero-label { margin-bottom: 11px; }
