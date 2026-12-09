@@ -130,7 +130,10 @@ function Home() {
         </section>
       </main>
       <footer className="site-container site-footer">
-        <a href="./" className="wordmark">PDF Ninjaa</a>
+        <div className="footer-brand">
+          <a href="./" className="wordmark">PDF Ninjaa</a>
+          <small>Designed by <strong>Saurav Singh</strong></small>
+        </div>
         <span><PanelTop size={15} aria-hidden="true" /> Files processed in your browser</span>
       </footer>
     </>

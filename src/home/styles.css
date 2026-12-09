@@ -240,8 +240,12 @@ h1, h2, h3, p { margin: 0; }
 }
 .support-action small { color: var(--subtle); font-size: 11px; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 22px; }
+.footer-brand { display: grid; gap: 4px; }
+.footer-brand small { color: var(--subtle); font-size: 12px; white-space: nowrap; }
+.footer-brand strong { color: var(--ink); font-weight: 650; }
 .site-footer .wordmark { font-size: 15px; }
 .site-footer > span { display: flex; align-items: center; gap: 6px; color: var(--subtle); font-size: 12px; }
+.site-footer > span svg { flex: none; }
 
 @media (max-width: 850px) {
   .site-container { width: calc(100% - 40px); }
