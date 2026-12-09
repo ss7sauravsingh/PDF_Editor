@@ -27,9 +27,10 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await expect(page.getByRole('link', { name: 'Reorder Pages', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Split & Extract Pages', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Merge PDF', exact: true }).click()
-  await expect(page).toHaveURL(/\/edit-pdf\/\?tool=merge$/)
+  await expect(page).toHaveURL(/\/merge-pdf\/$/)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Merge PDF', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'PDF editing tools' })).toHaveCount(0)
   const fileChooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose PDFs', exact: true }).click()
   expect((await fileChooser).isMultiple()).toBeTruthy()
@@ -37,6 +38,10 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await page.getByRole('link', { name: 'Edit PDF', exact: true }).click()
   await expect(page).toHaveURL(/\/edit-pdf\/$/)
   await expect(page.getByRole('heading', { name: 'PDF Editor', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'PDF utilities' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Merge PDFs', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Split or extract pages', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Images to PDF', exact: true })).toHaveCount(0)
 })
 
 test('opens the About page from the homepage and keeps its links working after reload', async ({ page }, info) => {

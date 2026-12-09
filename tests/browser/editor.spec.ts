@@ -31,11 +31,11 @@ async function clickPage(page: Page, x = .25, y = .22) {
 }
 
 test('merges PDFs and downloads ordered page groups in one archive', async ({ page }) => {
-  await page.goto('./edit-pdf/')
+  await page.goto('./merge-pdf/')
   const first = { name: 'First.pdf', mimeType: 'application/pdf', buffer: await fixture(2) }
   const second = { name: 'Second.pdf', mimeType: 'application/pdf', buffer: await fixture(1) }
   const choose = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Merge PDFs', exact: true }).click()
+  await page.getByRole('button', { name: 'Choose PDFs', exact: true }).click()
   const picker = await choose
   expect(picker.isMultiple()).toBeTruthy()
   await picker.setFiles([first, { ...second, buffer: Buffer.from('invalid PDF') }])
@@ -64,10 +64,10 @@ test('merges PDFs and downloads ordered page groups in one archive', async ({ pa
   await expect(page.locator('.page-wrap')).toHaveCount(3)
 })
 
-test('extracts selected pages directly from the editor start screen', async ({ page }) => {
-  await page.goto('./edit-pdf/')
+test('extracts selected pages from the standalone split tool', async ({ page }) => {
+  await page.goto('./split-pdf/')
   const choose = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Split or extract pages' }).click()
+  await page.getByRole('button', { name: 'Choose PDF', exact: true }).click()
   await (await choose).setFiles({ name: 'Original.pdf', mimeType: 'application/pdf', buffer: await fixture(3) })
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Pages', { exact: true })).toHaveValue('some')
@@ -87,9 +87,9 @@ test('converts JPG and PNG images on a phone-sized screen without uploading the 
     if (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(url)
   })
   await page.setViewportSize({ width: 390, height: 760 })
-  await page.goto('./edit-pdf/')
+  await page.goto('./jpg-to-pdf/')
   const choose = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Images to PDF' }).click()
+  await page.getByRole('button', { name: 'Choose images', exact: true }).click()
   const images = await page.evaluate(() => {
     return [[120, 75, 'image/jpeg'], [75, 120, 'image/png']].map(([width, height, mime]) => {
       const canvas = document.createElement('canvas')

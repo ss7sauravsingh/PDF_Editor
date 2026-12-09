@@ -1,4 +1,4 @@
-import { ArrowDownToLine, CalendarDays, CircleHelp, Eraser, FileCheck2, FilePlus2, FileText, Files, FolderOpen, Hand, Highlighter, ImagePlus, Images, Minus, MousePointer2, Pencil, Redo2, Replace, Scissors, Settings, Square, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, CalendarDays, CircleHelp, Eraser, FileCheck2, FilePlus2, FileText, FolderOpen, Hand, Highlighter, ImagePlus, Minus, MousePointer2, Pencil, Redo2, Replace, Settings, Square, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
 import type { Tool } from '../core/model'
 import { editorLaunches, type EditorLaunch } from '../editorLaunch'
 
@@ -14,13 +14,15 @@ export function IconButton({ icon: Icon, label, click, disabled, className = '' 
   return <button type="button" className={`icon ${className}`} aria-label={label} title={label} onClick={click} disabled={disabled}><Icon size={17} strokeWidth={1.85} /></button>
 }
 
-export function Header({ name, dirty, canUndo, canRedo, open, undo, redo, settings, download, close }: { name: string; dirty: boolean; canUndo: boolean; canRedo: boolean; open: () => void; undo: () => void; redo: () => void; settings: () => void; download: () => void; close: () => void }) {
+export function Header({ name, dirty, canUndo, canRedo, open, undo, redo, settings, download, close, utilityStart }: { name: string; dirty: boolean; canUndo: boolean; canRedo: boolean; open: () => void; undo: () => void; redo: () => void; settings: () => void; download: () => void; close: () => void; utilityStart: boolean }) {
   return <header className="topbar">
     <a className="brand" href="../" aria-label="PDF Ninjaa home"><img className="brand-icon" src="../favicon.svg?v=3" alt="" width={32} height={32} /><span>PDF<span className="brand-gap"> Ninjaa</span></span></a>
+    {!utilityStart && <>
     <span className="top-divider" />
     <button type="button" className="header-open" onClick={open}><FolderOpen size={16} /> Open PDF</button>
     <div className="doc-title" title={name || 'No document open'}>{name && <><FileText size={15} /><span>{name}</span>{dirty && <i title="Unsaved changes" aria-label="Unsaved changes" />}</>}</div>
     <div className="header-actions"><IconButton icon={Undo2} label="Undo" click={undo} disabled={!canUndo} /><IconButton icon={Redo2} label="Redo" click={redo} disabled={!canRedo} /><span className="top-divider" /><IconButton icon={Settings} label="Settings" click={settings} />{name && <IconButton icon={X} label="Close document" click={close} />}<button className="primary header-download" onClick={download} disabled={!name}><ArrowDownToLine size={16} /> <span>Download PDF</span></button></div>
+    </>}
   </header>
 }
 
@@ -28,23 +30,18 @@ export function Toolbar({ active, hasDocument, choose }: { active: Tool; hasDocu
   return <nav className="toolbar" aria-label="PDF editing tools"><div className="toolbar-scroll">{toolGroups.map((group, n) => <div className="tool-group" key={n}>{group.map(({ tool, short, label, icon: Icon, key }) => <button key={tool} className={`tool-button ${active === tool ? 'active' : ''}`} title={key ? `${label} (${key})` : label} aria-label={label} aria-pressed={active === tool} disabled={!hasDocument && tool !== 'image' && tool !== 'select'} onClick={() => choose(tool)}><Icon size={19} strokeWidth={1.75} /><span>{short}</span></button>)}</div>)}</div></nav>
 }
 
-export function Welcome({ open, project, merge, extract, photos, launch }: { open: () => void; project: () => void; merge: () => void; extract: () => void; photos: () => void; launch?: EditorLaunch }) {
+export function Welcome({ open, project, launch }: { open: () => void; project: () => void; launch?: EditorLaunch }) {
   const entry = launch && editorLaunches[launch]
-  const chooseFiles = launch === 'merge' ? merge : launch === 'extract' ? extract : launch === 'photos' ? photos : open
   return <div className="welcome">
     <h1>{entry ? entry.title : 'PDF Editor'}</h1>
     <p className="welcome-intro">{entry ? entry.description : 'Edit and sign PDFs on your device.'}</p>
     <section className="upload-zone" aria-label={entry ? 'Choose files' : 'Drop a PDF to open'}>
       <div className="upload-art" aria-hidden="true"><Upload size={24} strokeWidth={1.65} /></div>
       {!entry && <h2>Drop a PDF here</h2>}
-      <button className="primary welcome-open" onClick={chooseFiles}><FolderOpen size={17} /> {entry ? entry.button : 'Open PDF'}</button>
+      <button className="primary welcome-open" onClick={open}><FolderOpen size={17} /> {entry ? entry.button : 'Open PDF'}</button>
       {!entry && <button className="text-button project-open" onClick={project}><FilePlus2 size={15} /> Open saved project</button>}
     </section>
-    {entry ? <a className="text-button welcome-tools" href="../">View all PDF tools</a> : <nav className="welcome-tools" aria-label="PDF utilities">
-      <button className="secondary" onClick={merge}><Files size={17} /> Merge PDFs</button>
-      <button className="secondary" onClick={extract}><Scissors size={17} /> Split or extract pages</button>
-      <button className="secondary" onClick={photos}><Images size={17} /> Images to PDF</button>
-    </nav>}
+    {entry && <a className="text-button welcome-directory" href="../#pdf-tools">View all PDF tools</a>}
   </div>
 }
 

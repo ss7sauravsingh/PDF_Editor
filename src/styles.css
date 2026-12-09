@@ -67,18 +67,9 @@ input:not([type=checkbox],[type=color]),textarea,select{border:1px solid var(--l
   .status-navigation .icon { width: 21px; }
 }
 
-.welcome-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-}
-.welcome-tools .secondary {
-  min-height: 42px;
-  padding: 0 13px;
-}
-.welcome-tools svg {
-  flex: none;
-  color: var(--accent);
+.app-shell.utility-start { grid-template-rows: 62px minmax(0, 1fr); }
+.welcome-directory { margin-top: 14px; }
+
+@media (max-width: 880px) {
+  .app-shell.utility-start { grid-template-rows: 54px minmax(0, 1fr); }
 }
