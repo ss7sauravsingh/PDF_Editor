@@ -8,7 +8,6 @@ import { siteMetadata } from './scripts/site-metadata'
 const pages = {
   '': 'Your PDFs stay on your device.',
   'edit-pdf': toolGuides['edit-pdf'].title,
-  'sign-pdf': toolGuides['sign-pdf'].title,
   about: 'About PDF Ninjaa',
   privacy: 'Privacy at PDF Ninjaa',
   'merge-pdf': toolGuides['merge-pdf'].title,
@@ -34,7 +33,7 @@ export default defineConfig({
     // Font subsetting loads only during standard exports that need it.
     chunkSizeWarningLimit: 750,
     rollupOptions: {
-      input: site.inputs,
+      input: { ...site.inputs, signRedirect: 'sign-pdf/index.html' },
       output: {
         onlyExplicitManualChunks: true,
         manualChunks(id) {

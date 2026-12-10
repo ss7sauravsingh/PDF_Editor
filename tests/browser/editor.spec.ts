@@ -30,7 +30,7 @@ async function clickPage(page: Page, x = .25, y = .22) {
   await page.mouse.click(rect.x + rect.width * x, rect.y + rect.height * y)
 }
 
-test('opens the dedicated signing flow from the tool directory and exports locally', async ({ page }, info) => {
+test('opens the existing editor from the old signing link and exports a signed PDF locally', async ({ page }, info) => {
   const outbound: string[] = []
   page.on('request', request => {
     const url = request.url()
@@ -40,18 +40,23 @@ test('opens the dedicated signing flow from the tool directory and exports local
   await page.setViewportSize({ width: 390, height: 760 })
   await page.goto('./')
   await page.getByRole('button', { name: 'Edit & Sign', exact: true }).click()
-  await page.getByRole('link', { name: 'Sign PDF', exact: true }).click()
-  await expect(page).toHaveURL(/\/sign-pdf\/$/)
-  await expect(page.getByRole('heading', { name: 'Sign PDF Online', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeInViewport()
+  await expect(page.getByRole('link', { name: 'Sign PDF', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Edit PDF', exact: true })).toBeVisible()
+  await page.goto('./sign-pdf/', { waitUntil: 'commit' })
+  await expect(page).toHaveURL(/\/edit-pdf\/$/)
+  await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
+  const openPdf = page.getByRole('main', { name: 'PDF workspace' }).getByRole('button', { name: 'Open PDF', exact: true })
+  await expect(openPdf).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 
   await page.setViewportSize({ width: 1440, height: 920 })
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose PDF', exact: true }).click()
+  await openPdf.click()
   await (await choosing).setFiles({ name: 'Test Agreement.pdf', mimeType: 'application/pdf', buffer: await fixture(1) })
+  await expect(currentPage(page).locator('canvas.pdf-canvas')).toHaveAttribute('data-ready', 'true')
+  await page.getByRole('button', { name: 'Add Image', exact: true }).click()
   const library = page.getByRole('dialog', { name: 'Image library' })
-  await expect(library.getByLabel('Image type')).toHaveValue('signature')
+  await library.getByLabel('Image type').selectOption('signature')
   const artwork = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 150

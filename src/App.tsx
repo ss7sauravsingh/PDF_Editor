@@ -46,7 +46,7 @@ export default function App() {
   const dirty = sheet !== editor.checkpoint
   const [sources, setSources] = useState<Sources>(emptySources), [name, setName] = useState('')
   const launch = getEditorLaunch(location.search, document.documentElement.dataset.tool)
-  const utilityStart = !page && (launch === 'merge' || launch === 'extract' || launch === 'photos' || launch === 'sign')
+  const utilityStart = !page && (launch === 'merge' || launch === 'extract' || launch === 'photos')
   const [compact, setCompact] = useState(() => matchMedia(narrowLayout).matches)
   const [left, setLeft] = useState(!compact), [right, setRight] = useState(!compact)
   const [zoom, setZoom] = useState<number | 'page' | 'width'>('page'), [continuous, setContinuous] = useState(true)
@@ -65,7 +65,7 @@ export default function App() {
   const [confirm, setConfirm] = useState<{ title: string; message: string; run: () => void }>()
   const pdfInput = useRef<HTMLInputElement>(null), projectInput = useRef<HTMLInputElement>(null), insertInput = useRef<HTMLInputElement>(null)
   const mergeInput = useRef<HTMLInputElement>(null), extractInput = useRef<HTMLInputElement>(null), photosInput = useRef<HTMLInputElement>(null)
-  const startPicker = { merge: mergeInput, extract: extractInput, photos: photosInput, remove: pdfInput, reorder: pdfInput, sign: pdfInput }
+  const startPicker = { merge: mergeInput, extract: extractInput, photos: photosInput, remove: pdfInput, reorder: pdfInput }
   const openPicker = () => (!page && launch ? startPicker[launch] : pdfInput).current?.click()
   const workspace = useRef<HTMLElement>(null), app = useRef<HTMLDivElement>(null), searchInput = useRef<HTMLInputElement>(null)
   const clipboard = useRef<Item[]>([]), abortExport = useRef<AbortController | undefined>(undefined), searchingId = useRef(0), dragDepth = useRef(0)
@@ -208,7 +208,6 @@ export default function App() {
           const opened = await openPdf(new Uint8Array(await file.arrayBuffer()), file.name)
           loadDocument(file.name, { [opened.source.id]: opened.source }, opened.pages)
           if (extract) { setExportRange(''); setDialog('export') }
-          else if (launch === 'sign') setDialog('signature')
           if (opened.source.signed) showToast('A PDF signature was detected. Edits may invalidate it.')
         }
       } catch (error) { report(error) } finally { setLoading('') }
@@ -565,8 +564,8 @@ export default function App() {
     if (utilityStart) {
       if (launch === 'merge') mergeFiles(files)
       else if (launch === 'photos') createPhotoDocument(files)
-      else if (files.length === 1) openFile(files[0], launch === 'extract')
-      else showToast(launch === 'sign' ? 'Choose one PDF to sign.' : 'Choose one PDF to split or extract pages.', true)
+      else if (files.length === 1) openFile(files[0], true)
+      else showToast('Choose one PDF to split or extract pages.', true)
       return
     }
     if (files.length === 1) openFile(files[0])

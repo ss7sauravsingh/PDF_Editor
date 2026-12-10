@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowDown, ArrowRight, ArrowUpDown, Check, FileCode2, FileImage, FilePenLine,
   Files, FileText, FileType2, Heart, ImagePlus, LockKeyhole, LockKeyholeOpen,
-  Minimize2, Presentation, Scissors, Search, ShieldCheck, Sheet, Signature, Trash2, X,
+  Minimize2, Presentation, Scissors, Search, ShieldCheck, Sheet, Trash2, X,
   type LucideIcon,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
@@ -28,7 +28,6 @@ type Tool = {
 
 const tools: Tool[] = [
   { title: 'Edit PDF', description: 'Add text, signatures, images, and annotations.', category: 'Edit & Sign', icon: FilePenLine, launch: 'editor', keywords: 'editor annotate signing' },
-  { title: 'Sign PDF', description: 'Draw or add a signature and save a signed PDF.', category: 'Edit & Sign', icon: Signature, launch: 'sign', keywords: 'electronic signature esign signing' },
   { title: 'Merge PDF', description: 'Combine multiple PDFs into one file.', category: 'Organize', icon: Files, launch: 'merge' },
   { title: 'Split & Extract Pages', description: 'Save selected pages or split them into separate PDFs.', category: 'Organize', icon: Scissors, launch: 'extract' },
   { title: 'Remove Pages', description: 'Delete unwanted pages and save a shorter PDF.', category: 'Organize', icon: Trash2, launch: 'remove' },
