@@ -54,6 +54,20 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await expect(page.getByRole('button', { name: 'Images to PDF', exact: true })).toHaveCount(0)
 })
 
+test('keeps the mobile footer and privacy choices accessible before analytics consent', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('./')
+  await expect(page.getByRole('region', { name: 'Optional analytics' })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  const footer = page.getByRole('navigation', { name: 'Footer navigation' })
+  await expect(footer.getByRole('link', { name: 'Merge PDFs', exact: true })).toHaveAttribute('href', './merge-pdf/')
+  await footer.getByRole('link', { name: 'Privacy choices', exact: true }).click({ timeout: 6000 })
+  await expect(page).toHaveURL(/\/privacy\/#analytics$/)
+  await expect(footer.getByRole('link', { name: 'All PDF tools', exact: true })).toHaveAttribute('href', '../#pdf-tools')
+  await expect(page.getByRole('heading', { name: 'Optional Google Analytics', exact: true })).toBeInViewport()
+})
+
 test('opens the About page from the homepage and keeps its links working after reload', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('./')

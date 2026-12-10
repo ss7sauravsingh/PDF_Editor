@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Plugin } from 'vite'
+import { SiteFooter } from '../src/site/Chrome'
 import { ToolGuide } from '../src/site/ToolGuide'
 import { toolGuides, type GuideTool } from '../src/site/toolGuides'
 
@@ -48,6 +49,10 @@ export function siteMetadata(headings: Record<string, string>) {
         const guide = Object.hasOwn(toolGuides, page.slug)
           ? renderToStaticMarkup(createElement(ToolGuide, { tool: page.slug as GuideTool }))
           : ''
+        const footer = renderToStaticMarkup(createElement(SiteFooter, {
+          page: !page.slug ? 'home' : page.slug === 'about' || page.slug === 'privacy' ? page.slug : 'tool',
+          compact: page.slug === 'edit-pdf' || page.slug === 'jpg-to-pdf',
+        }))
         const shell = `<main style="max-width:72rem;margin:3rem auto;padding:0 1rem">
           <h1>${escapeHtml(page.heading)}</h1><p>${description}</p>
           ${guide}
@@ -56,7 +61,8 @@ export function siteMetadata(headings: Record<string, string>) {
         </main>`
         return html
           .replace('  </head>', `${meta}\n  </head>`)
-          .replace('<div id="root"></div>', `<div id="root">${shell}</div>`)
+          .replace('<div id="root"></div>', `<div id="root">${shell}${footer}</div>`)
+          .replace('<!-- site-footer -->', footer)
       },
     },
     generateBundle() {

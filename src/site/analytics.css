@@ -1,10 +1,11 @@
 .analytics-banner {
-  position: fixed;
+  position: sticky;
   z-index: 10;
-  inset-inline-end: max(16px, env(safe-area-inset-right));
   inset-block-end: max(16px, env(safe-area-inset-bottom));
   box-sizing: border-box;
   width: min(400px, calc(100% - 32px));
+  margin-inline: auto max(16px, env(safe-area-inset-right));
+  margin-block-end: max(16px, env(safe-area-inset-bottom));
   padding: 17px 19px;
   border: 1px solid #dbe4df;
   border-radius: 16px;

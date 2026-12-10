@@ -1,7 +1,14 @@
 import { ArrowRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 
-type SitePage = 'home' | 'about' | 'tool'
+type SitePage = 'home' | 'about' | 'tool' | 'privacy'
 const homePath = (page: SitePage) => page === 'home' ? './' : '../'
+const footerTools = [
+  { slug: 'edit-pdf', label: 'PDF editor', tool: 'Edit PDF' },
+  { slug: 'merge-pdf', label: 'Merge PDFs', tool: 'Merge PDF' },
+  { slug: 'split-pdf', label: 'Split PDF pages', tool: 'Split & Extract Pages' },
+  { slug: 'compress-pdf', label: 'Compress a PDF', tool: 'Compress PDF' },
+]
 
 export function SiteHeader({ page }: { page: SitePage }) {
   const home = homePath(page)
@@ -25,18 +32,32 @@ export function SiteHeader({ page }: { page: SitePage }) {
   )
 }
 
-export function SiteFooter({ page }: { page: SitePage }) {
+export function SiteFooter({ page, compact = false, action }: { page: SitePage; compact?: boolean; action?: ReactNode }) {
   const home = homePath(page)
   return (
-    <footer className="site-container site-footer">
-      <div className="footer-brand">
-        <a href={home} className="wordmark">PDF Ninjaa</a>
-        <small>Designed by <a className="footer-credit" href={`${home}about/`}>Saurav Singh</a></small>
+    <footer className={`site-footer${compact ? ' site-footer-compact' : ''}`}>
+      <div className="footer-inner">
+        <div className="footer-brand">
+          {!compact && <a href={home} className="footer-wordmark">
+            <img src={`${home}favicon.svg?v=3`} alt="" width={26} height={26} loading="lazy" />
+            PDF Ninjaa
+          </a>}
+          <small>Designed by <a href={`${home}about/#about-saurav`}>Saurav Singh</a></small>
+        </div>
+        <nav className="footer-nav" aria-label="Footer navigation">
+          {!compact && <ul className="footer-links footer-tool-links" aria-label="PDF tools">
+            {footerTools.map(({ slug, label, tool }) => <li key={slug}>
+              <a href={`${home}${slug}/`} data-analytics-tool={page === 'home' ? tool : undefined}>{label}</a>
+            </li>)}
+          </ul>}
+          <ul className="footer-links">
+            <li><a href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>All PDF tools</a></li>
+            <li><a href={`${home}about/`} aria-current={page === 'about' ? 'page' : undefined}>{compact ? 'About' : 'About PDF Ninjaa'}</a></li>
+            <li><a href={page === 'privacy' ? '#analytics' : `${home}privacy/#analytics`}>Privacy choices</a></li>
+            {action && <li>{action}</li>}
+          </ul>
+        </nav>
       </div>
-      <nav className="footer-nav" aria-label="Footer navigation">
-        <a className="footer-tools" href={`${home}privacy/`}>Privacy choices</a>
-        <a className="footer-tools" href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>All PDF tools</a>
-      </nav>
     </footer>
   )
 }

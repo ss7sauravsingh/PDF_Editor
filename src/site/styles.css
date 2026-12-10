@@ -1,3 +1,5 @@
+@import './footer.css';
+
 :root {
   font-family: "Inter Variable", Inter, system-ui, sans-serif;
   color: var(--brand-ink);
@@ -56,15 +58,8 @@ h1, h2, h3, p { margin: 0; }
 .header-editor:hover { background: var(--brand-tint); border-color: transparent; }
 .header-editor-short { display: none; }
 
-.site-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 26px; }
-.footer-brand { display: grid; gap: 4px; }
-.footer-brand small { color: var(--brand-muted); font-size: 12px; white-space: nowrap; }
-.footer-credit { color: var(--brand-ink); font-weight: 645; }
-.footer-credit:hover { color: var(--brand-accent); text-decoration: underline; }
-.site-footer .wordmark { font-size: 15px; }
-.footer-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; }
-.footer-tools { font-size: 12px; color: var(--brand-muted); }
-.footer-tools:hover { color: var(--brand-accent); }
+.privacy-page { display: flex; min-height: 100svh; flex-direction: column; }
+.privacy-page main { flex: 1; }
 
 @media (max-width: 900px) {
   .site-container { width: calc(100% - 44px); }

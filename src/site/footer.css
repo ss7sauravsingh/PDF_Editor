@@ -1,0 +1,73 @@
+.site-footer {
+  flex: none;
+  border-top: 1px solid var(--line, var(--brand-line));
+  color: var(--ink, var(--brand-ink));
+  background: var(--surface, #fffefa);
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  width: min(1160px, calc(100% - 64px));
+  margin-inline: auto;
+  padding-block: 18px;
+}
+
+.footer-brand { flex: none; }
+.footer-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 675;
+  letter-spacing: -.04em;
+  text-decoration: none;
+}
+.footer-wordmark img { display: block; }
+.site-footer a:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
+.footer-brand small { display: block; color: var(--muted, var(--brand-muted)); font-size: 12px; }
+.footer-brand small a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
+.footer-brand small a:hover { text-decoration: underline; }
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted, var(--brand-muted));
+  font-size: 13px;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.footer-tool-links a { color: inherit; font-weight: 610; }
+.footer-links a:hover, .footer-links a[aria-current="page"] { color: var(--accent, var(--brand-accent)); text-decoration: underline; }
+
+.site-footer-compact .footer-inner {
+  width: auto;
+  padding: 0 clamp(12px, 2vw, 22px) env(safe-area-inset-bottom, 0px);
+}
+.site-footer-compact .footer-links { gap: 0 14px; }
+.site-footer-compact .footer-links a { font-size: 12px; }
+.site-footer-compact .footer-links button { min-width: 44px; min-height: 44px; }
+
+@media (max-width: 660px) {
+  .footer-inner { width: calc(100% - 32px); flex-direction: column; align-items: flex-start; gap: 12px; }
+  .footer-links { justify-content: flex-start; gap: 0 10px; }
+  .footer-tool-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-footer-compact .footer-inner { gap: 0; }
+  .site-footer-compact .footer-brand { padding-top: 9px; }
+  .site-footer-compact .footer-links { gap: 0 10px; }
+}

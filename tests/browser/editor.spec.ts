@@ -47,6 +47,9 @@ test('opens the existing editor from the old signing link and exports a signed P
   await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
   const openPdf = page.getByRole('main', { name: 'PDF workspace' }).getByRole('button', { name: 'Open PDF', exact: true })
   await expect(openPdf).toBeInViewport()
+  const footer = page.getByRole('navigation', { name: 'Footer navigation' })
+  await expect(footer.getByRole('link', { name: 'Privacy choices', exact: true })).toBeInViewport()
+  await expect(footer.getByRole('link', { name: 'Merge PDFs', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 
   await page.setViewportSize({ width: 1440, height: 920 })
@@ -54,6 +57,8 @@ test('opens the existing editor from the old signing link and exports a signed P
   await openPdf.click()
   await (await choosing).setFiles({ name: 'Test Agreement.pdf', mimeType: 'application/pdf', buffer: await fixture(1) })
   await expect(currentPage(page).locator('canvas.pdf-canvas')).toHaveAttribute('data-ready', 'true')
+  await expect(footer).toHaveCount(0)
+  await expect(page.getByLabel('Go to page')).toBeVisible()
   await page.getByRole('button', { name: 'Add Image', exact: true }).click()
   const library = page.getByRole('dialog', { name: 'Image library' })
   await library.getByLabel('Image type').selectOption('signature')

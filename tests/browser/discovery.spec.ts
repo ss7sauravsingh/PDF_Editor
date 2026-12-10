@@ -28,6 +28,8 @@ test('the sitemap lists the canonical public pages and the directory links work 
     const page = await context.newPage()
     await page.goto('./')
     await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content', /.+/)
+    const footer = page.getByRole('navigation', { name: 'Footer navigation' })
+    await expect(footer.getByRole('link', { name: 'Compress a PDF', exact: true })).toHaveAttribute('href', './compress-pdf/')
     await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Compress PDF', exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Free Online PDF Editor', exact: true }).click()
@@ -41,6 +43,7 @@ test('the sitemap lists the canonical public pages and the directory links work 
     await page.goto('./sign-pdf/', { waitUntil: 'commit' })
     await expect(page).toHaveURL(/\/edit-pdf\/$/)
     await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
+    await expect(footer.getByRole('link', { name: 'Privacy choices', exact: true })).toBeVisible()
   } finally {
     await context.close()
   }

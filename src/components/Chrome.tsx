@@ -73,7 +73,6 @@ export function Welcome({ open, project, launch }: { open: () => void; project: 
       <button className="primary welcome-open" onClick={open}><FolderOpen size={17} /> {entry ? entry.button : 'Open PDF'}</button>
       {!entry && <button className="text-button project-open" onClick={project}><FilePlus2 size={15} /> Open saved project</button>}
     </section>
-    {entry && <a className="text-button welcome-directory" href="../#pdf-tools">View all PDF tools</a>}
     {!entry && <ToolGuide tool="edit-pdf" />}
   </div>
 }
