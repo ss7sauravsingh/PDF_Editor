@@ -2,6 +2,8 @@ import { Fragment, useRef } from 'react'
 import { ArrowDownToLine, CalendarDays, CircleHelp, Ellipsis, Eraser, FilePenLine, FilePlus2, FileText, FolderOpen, Hand, Highlighter, ImagePlus, MessageSquarePlus, MousePointer2, Pencil, Redo2, Replace, Search, Settings, Type, Undo2, Upload, X, type LucideIcon } from 'lucide-react'
 import type { ShapeKind, ShapeStyle, Tool } from '../core/model'
 import { editorLaunches, type EditorLaunch } from '../editorLaunch'
+import { ToolGuide } from '../site/ToolGuide'
+import { toolGuides } from '../site/toolGuides'
 import { ShapePicker } from './Shapes'
 
 type ToolButton = { tool: Tool; label: string; short: string; icon: LucideIcon; key?: string }
@@ -61,9 +63,10 @@ export function Toolbar({ active, compact, hasDocument, hasForm, choose, find, f
 
 export function Welcome({ open, project, launch }: { open: () => void; project: () => void; launch?: EditorLaunch }) {
   const entry = launch && editorLaunches[launch]
+  const guide = toolGuides['edit-pdf']
   return <div className="welcome">
-    <h1>{entry ? entry.title : 'PDF Editor'}</h1>
-    <p className="welcome-intro">{entry ? entry.description : 'Edit and sign PDFs on your device.'}</p>
+    <h1>{entry ? entry.title : guide.title}</h1>
+    <p className="welcome-intro">{entry ? entry.description : guide.intro}</p>
     <section className="upload-zone" aria-label={entry ? 'Choose files' : 'Drop a PDF to open'}>
       <div className="upload-art" aria-hidden="true"><Upload size={24} strokeWidth={1.65} /></div>
       {!entry && <h2>Drop a PDF here</h2>}
@@ -71,6 +74,7 @@ export function Welcome({ open, project, launch }: { open: () => void; project: 
       {!entry && <button className="text-button project-open" onClick={project}><FilePlus2 size={15} /> Open saved project</button>}
     </section>
     {entry && <a className="text-button welcome-directory" href="../#pdf-tools">View all PDF tools</a>}
+    {!entry && <ToolGuide tool="edit-pdf" />}
   </div>
 }
 

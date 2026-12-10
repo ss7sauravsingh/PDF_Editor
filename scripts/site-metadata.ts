@@ -1,4 +1,8 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type { Plugin } from 'vite'
+import { ToolGuide } from '../src/site/ToolGuide'
+import { toolGuides, type GuideTool } from '../src/site/toolGuides'
 
 const origin = 'https://pdfninjaa.com'
 const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -41,8 +45,12 @@ export function siteMetadata(headings: Record<string, string>) {
         const directory = page.slug ? '<p><a href="../#pdf-tools">All PDF tools</a></p>' : `
           <h2 id="pdf-tools">PDF tools</h2>
           <ul>${pages.filter(entry => entry.slug).map(entry => `<li><a href="./${entry.slug}/">${escapeHtml(entry.heading)}</a></li>`).join('')}</ul>`
+        const guide = Object.hasOwn(toolGuides, page.slug)
+          ? renderToStaticMarkup(createElement(ToolGuide, { tool: page.slug as GuideTool }))
+          : ''
         const shell = `<main style="max-width:72rem;margin:3rem auto;padding:0 1rem">
           <h1>${escapeHtml(page.heading)}</h1><p>${description}</p>
+          ${guide}
           ${directory}
           <noscript><p>Enable JavaScript to use the browser-based PDF tools.</p></noscript>
         </main>`

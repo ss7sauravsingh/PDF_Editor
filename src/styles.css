@@ -1,3 +1,5 @@
+@import './site/tool-guide.css';
+
 :root {
   font-family: 'Inter Variable', Arial, sans-serif;
   color: var(--ink);

@@ -47,7 +47,7 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await page.getByRole('link', { name: 'PDF Ninjaa home' }).click()
   await page.getByRole('link', { name: 'Edit PDF', exact: true }).click()
   await expect(page).toHaveURL(/\/edit-pdf\/$/)
-  await expect(page.getByRole('heading', { name: 'PDF Editor', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'PDF utilities' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Merge PDFs', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Split or extract pages', exact: true })).toHaveCount(0)

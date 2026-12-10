@@ -6,6 +6,8 @@ import { parsePages, uid, type Page } from '../core/model'
 import type { Source } from '../core/pdf'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
 import { PdfPreview, PdfToolIntro } from '../site/PdfTool'
+import { ToolGuide } from '../site/ToolGuide'
+import { toolGuides } from '../site/toolGuides'
 import { PageReader } from './PageReader'
 import '../theme.css'
 import '../site/styles.css'
@@ -210,7 +212,7 @@ function Split() {
       event.preventDefault()
       event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
     }} onDrop={drop}>
-      <PdfToolIntro title="Split & Extract Pages" description="Save selected pages or divide a PDF into separate files." />
+      <PdfToolIntro title={toolGuides['split-pdf'].title} description={toolGuides['split-pdf'].intro} />
       <input ref={picker} type="file" accept=".pdf,application/pdf" aria-label="Choose a PDF to split" hidden onChange={event => {
         const file = event.currentTarget.files?.[0]
         event.currentTarget.value = ''
@@ -317,6 +319,7 @@ function Split() {
           </section>
         </div>
       </>}
+      {!opened && <ToolGuide tool="split-pdf" />}
     </main>
     {opened && readerPage !== undefined && <PageReader
       source={opened.source} pages={opened.pages} index={readerPage}

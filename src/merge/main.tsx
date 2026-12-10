@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, CheckCircle2, Download, FileStack, GripVertical, Pl
 import '@fontsource-variable/inter'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
 import { PdfPreview, PdfToolIntro } from '../site/PdfTool'
+import { ToolGuide } from '../site/ToolGuide'
+import { toolGuides } from '../site/toolGuides'
 import type { Page } from '../core/model'
 import type { Source } from '../core/pdf'
 import '../theme.css'
@@ -167,7 +169,7 @@ function Merge() {
       event.preventDefault()
       event.dataTransfer.dropEffect = progress ? 'none' : 'copy'
     }} onDrop={dropFiles}>
-      <PdfToolIntro title="Merge PDF" description="Arrange your PDFs in the order you want and combine them into one file." />
+      <PdfToolIntro title={toolGuides['merge-pdf'].title} description={toolGuides['merge-pdf'].intro} />
       <input ref={input} type="file" accept=".pdf,application/pdf" aria-label="Choose PDFs to merge" multiple hidden onChange={event => {
         const incoming = Array.from(event.currentTarget.files ?? [])
         event.currentTarget.value = ''
@@ -232,6 +234,7 @@ function Merge() {
           </form>}
         </section>
       </div>}
+      {!files.length && <ToolGuide tool="merge-pdf" />}
     </main>
     <SiteFooter page="tool" />
   </>

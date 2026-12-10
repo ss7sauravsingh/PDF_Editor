@@ -1,0 +1,25 @@
+.tool-guide {
+  width: 100%;
+  margin-top: 28px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line, var(--brand-line));
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  color: var(--ink, var(--brand-ink));
+  text-align: start;
+  line-height: 1.55;
+}
+
+.tool-guide h2 { font-size: clamp(19px, 3vw, 24px); line-height: 1.25; }
+.tool-guide h3, .tool-guide summary { font-size: 14px; font-weight: 650; }
+.tool-guide summary { cursor: pointer; }
+.tool-guide summary:focus-visible, .tool-guide a:focus-visible { outline-offset: 3px; }
+.tool-guide[open] summary { margin-bottom: 16px; }
+.tool-guide ol { margin-block: 12px 18px; padding-inline-start: 22px; }
+.tool-guide li, .tool-guide p { color: var(--muted, var(--brand-muted)); font-size: 14px; }
+.tool-guide li + li { margin-top: 5px; }
+.tool-guide-answer { margin-top: 12px; }
+.tool-guide-answer p { margin: 3px 0 0; }
+.tool-guide nav { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-top: 14px; }
+.tool-guide a { display: inline-flex; min-height: 40px; align-items: center; color: var(--accent, var(--brand-accent)); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.welcome .tool-guide { margin-top: 13px; padding-block: 11px; }

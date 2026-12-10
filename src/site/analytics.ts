@@ -40,7 +40,7 @@ function startMeasurement() {
     gtag('js', new Date())
     gtag('set', pageDetails)
     gtag('config', measurementId, {
-      send_page_view: false, ignore_referrer: true, cookie_domain: 'none', cookie_expires: 90 * 24 * 60 * 60,
+      ignore_referrer: true, cookie_domain: 'none', cookie_expires: 90 * 24 * 60 * 60,
       allow_google_signals: false, allow_ad_personalization_signals: false,
     })
 
@@ -50,7 +50,6 @@ function startMeasurement() {
     script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`
     document.head.append(script)
   } else gtag('consent', 'update', { analytics_storage: 'granted' })
-  gtag('event', 'page_view', pageDetails)
 }
 
 function applyChoice() {

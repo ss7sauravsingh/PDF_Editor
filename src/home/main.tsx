@@ -84,7 +84,7 @@ function Home() {
           <div className="hero-copy">
             <p className="hero-label"><ShieldCheck size={17} aria-hidden="true" /> Private by design</p>
             <h1 id="privacy-heading">Your PDFs stay <span>on your device.</span></h1>
-            <p className="hero-description">Edit, sign, merge, and split PDFs right in your browser. Your files are never uploaded.</p>
+            <p className="hero-description">Free online PDF tools to edit, sign, merge, split, and compress files. Everything runs in your browser without uploading your PDFs.</p>
             <div className="hero-actions">
               <a href={editorUrl('editor')} className="hero-button" data-analytics-tool="Edit PDF">Open PDF editor <ArrowRight size={16} aria-hidden="true" /></a>
               <a href="#pdf-tools" className="hero-browse">Browse tools <ArrowDown size={16} aria-hidden="true" /></a>

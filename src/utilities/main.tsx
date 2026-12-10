@@ -7,6 +7,8 @@ import { convertOffice, officeBrowserSupported } from './office'
 import type { PdfJob } from './pdf-worker'
 import { SiteFooter, SiteHeader } from '../site/Chrome'
 import { PdfToolIntro } from '../site/PdfTool'
+import { ToolGuide } from '../site/ToolGuide'
+import { toolGuides } from '../site/toolGuides'
 import '../theme.css'
 import '../site/styles.css'
 import '../site/pdf-tool.css'
@@ -153,7 +155,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
       if (!event.dataTransfer.types.includes('Files')) return
       event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
     }} onDrop={drop}>
-      <PdfToolIntro title={tool.title} description={tool.description} />
+      <PdfToolIntro title={tool.title} description={utility === 'compress-pdf' ? toolGuides[utility].intro : tool.description} />
       <input ref={input} type="file" accept={tool.accept} aria-label={office ? 'Choose a document file' : 'Choose a PDF file'} hidden onChange={event => {
         take(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ''
       }} />
@@ -208,6 +210,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
           </form>}
         </section>
       </div>}
+      {!file && utility === 'compress-pdf' && <ToolGuide tool={utility} />}
     </main>
     <SiteFooter page="tool" />
   </>

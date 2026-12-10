@@ -26,8 +26,14 @@ test('the sitemap lists the canonical public pages and the directory links work 
     await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content', /.+/)
     await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Compress PDF', exact: true })).toBeVisible()
-    await page.getByRole('link', { name: 'PDF Editor', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'PDF Editor', exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'Free Online PDF Editor', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
+    await page.getByText('Editing and signing guide', { exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'How do I sign a PDF?', exact: true })).toBeVisible()
+    await page.goto('./merge-pdf/')
+    await expect(page.getByRole('heading', { name: 'How to merge PDF files online', exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'Compress PDF', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'How to reduce PDF file size online', exact: true })).toBeVisible()
   } finally {
     await context.close()
   }
@@ -70,9 +76,11 @@ test('homepage analytics is opt-in and never loads in the PDF editor', async ({ 
     return globals.dataLayer?.map(command => Array.from(command))
   })
   expect(commands).toEqual(expect.arrayContaining([
-    ['event', 'page_view', expect.objectContaining({ page_location: 'https://pdfninjaa.com/', page_referrer: '' })],
+    ['set', expect.objectContaining({ page_location: 'https://pdfninjaa.com/', page_referrer: '' })],
     ['event', 'tool_open', expect.objectContaining({ tool_name: 'Edit PDF' })],
   ]))
+  expect(commands?.filter(([command]) => command === 'config')).toHaveLength(1)
+  expect(commands?.some(([command, name]) => command === 'event' && name === 'page_view')).toBe(false)
 
   const editor = await context.newPage()
   await editor.goto('./edit-pdf/?example=private-filename.pdf#password-example')

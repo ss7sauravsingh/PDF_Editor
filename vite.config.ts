@@ -2,15 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { utilities } from './src/utilities/catalog'
+import { toolGuides } from './src/site/toolGuides'
 import { siteMetadata } from './scripts/site-metadata'
 
 const pages = {
   '': 'Your PDFs stay on your device.',
-  'edit-pdf': 'PDF Editor',
+  'edit-pdf': toolGuides['edit-pdf'].title,
   about: 'About PDF Ninjaa',
   privacy: 'Privacy at PDF Ninjaa',
-  'merge-pdf': 'Merge PDF',
-  'split-pdf': 'Split & Extract Pages',
+  'merge-pdf': toolGuides['merge-pdf'].title,
+  'split-pdf': toolGuides['split-pdf'].title,
   'jpg-to-pdf': 'JPG to PDF',
   ...Object.fromEntries(Object.entries(utilities).map(([slug, tool]) => [slug, tool.title])),
 }
