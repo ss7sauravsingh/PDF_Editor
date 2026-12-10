@@ -1,3 +1,5 @@
+import { editorLaunches } from '../editorLaunch'
+
 export const toolGuides = {
   'edit-pdf': {
     title: 'Free Online PDF Editor',
@@ -13,6 +15,21 @@ export const toolGuides = {
       { title: 'Will my PDF be uploaded?', answer: 'The editor opens, changes, and exports files in your browser. You can use it without an account, and the PDF stays on your device.' },
     ],
     related: [],
+  },
+  'sign-pdf': {
+    title: editorLaunches.sign.title,
+    intro: editorLaunches.sign.description,
+    howTo: 'How to sign a PDF in your browser',
+    steps: [
+      'Choose the PDF you want to sign. The Image library opens in Signature mode.',
+      'Choose a PNG, JPEG, or WebP signature image, or draw with your mouse, trackpad, or finger. Save the signature in the library.',
+      'Select Place and click or tap the signature line in your PDF. Resize it as needed, then choose Download PDF to save a signed copy.',
+    ],
+    questions: [
+      { title: 'Can I sign every page of a PDF?', answer: 'Place and select the signature first. Use Copy signature to all pages to repeat it across the document, or Apply to pages to choose specific pages and preview the placement.' },
+      { title: 'What kind of signature does this add?', answer: 'PDF Ninjaa adds a visible signature image. If the recipient requires a certificate-based digital signature, use the signing method they specify.' },
+    ],
+    related: ['edit-pdf'],
   },
   'merge-pdf': {
     title: 'Merge PDF',

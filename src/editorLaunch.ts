@@ -1,4 +1,5 @@
 export const editorLaunches = {
+  sign: { url: './sign-pdf/', title: 'Sign PDF Online', description: 'Draw or add your signature for free. Your PDF and signature stay in your browser.', button: 'Choose PDF' },
   merge: { url: './merge-pdf/', title: 'Merge PDF', description: 'Choose two or more PDFs, then review the page order before downloading.', button: 'Choose PDFs' },
   extract: { url: './split-pdf/', title: 'Split & Extract Pages', description: 'Choose a PDF to extract pages or download page groups as separate files.', button: 'Choose PDF' },
   remove: { url: './edit-pdf/?tool=remove', title: 'Remove Pages', description: 'Open a PDF, then use the options next to a page in the Pages sidebar to delete it.', button: 'Open PDF' },

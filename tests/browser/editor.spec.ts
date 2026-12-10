@@ -30,6 +30,55 @@ async function clickPage(page: Page, x = .25, y = .22) {
   await page.mouse.click(rect.x + rect.width * x, rect.y + rect.height * y)
 }
 
+test('opens the dedicated signing flow from the tool directory and exports locally', async ({ page }, info) => {
+  const outbound: string[] = []
+  page.on('request', request => {
+    const url = request.url()
+    if (/^https?:/.test(url) && (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET')) outbound.push(url)
+  })
+
+  await page.setViewportSize({ width: 390, height: 760 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Edit & Sign', exact: true }).click()
+  await page.getByRole('link', { name: 'Sign PDF', exact: true }).click()
+  await expect(page).toHaveURL(/\/sign-pdf\/$/)
+  await expect(page.getByRole('heading', { name: 'Sign PDF Online', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+
+  await page.setViewportSize({ width: 1440, height: 920 })
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose PDF', exact: true }).click()
+  await (await choosing).setFiles({ name: 'Test Agreement.pdf', mimeType: 'application/pdf', buffer: await fixture(1) })
+  const library = page.getByRole('dialog', { name: 'Image library' })
+  await expect(library.getByLabel('Image type')).toHaveValue('signature')
+  const artwork = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 150
+    canvas.height = 30
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#182a45'
+    ctx.fillRect(5, 12, 130, 4)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await library.locator('input[type=file]').setInputFiles({ name: 'test-signature.png', mimeType: 'image/png', buffer: Buffer.from(artwork, 'base64') })
+  await library.getByRole('button', { name: 'Save signature', exact: true }).click()
+  await library.getByRole('button', { name: 'Place', exact: true }).click()
+  await expect(currentPage(page).locator('canvas.pdf-canvas')).toHaveAttribute('data-ready', 'true')
+  await clickPage(page, .42, .72)
+  await expect(currentPage(page).locator('.object-target[title="signature"]')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('dialog', { name: 'Download PDF' }).getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const signed = await download
+  const output = info.outputPath('signed.pdf')
+  await signed.saveAs(output)
+  const pdf = await PDFDocument.load(await readFile(output))
+  expect(pdf.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict).keys()).toHaveLength(1)
+  expect(outbound).toEqual([])
+})
+
 test('draws styled shapes and exports an edited page comment as a PDF annotation', async ({ page }, info) => {
   await page.goto('./edit-pdf/')
   await upload(page, 1)

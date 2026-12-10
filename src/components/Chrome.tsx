@@ -64,15 +64,17 @@ export function Toolbar({ active, compact, hasDocument, hasForm, choose, find, f
 export function Welcome({ open, project, launch }: { open: () => void; project: () => void; launch?: EditorLaunch }) {
   const entry = launch && editorLaunches[launch]
   const guide = toolGuides['edit-pdf']
+  const signing = launch === 'sign'
   return <div className="welcome">
     <h1>{entry ? entry.title : guide.title}</h1>
     <p className="welcome-intro">{entry ? entry.description : guide.intro}</p>
-    <section className="upload-zone" aria-label={entry ? 'Choose files' : 'Drop a PDF to open'}>
+    <section className="upload-zone" aria-label={entry && !signing ? 'Choose files' : 'Drop a PDF to open'}>
       <div className="upload-art" aria-hidden="true"><Upload size={24} strokeWidth={1.65} /></div>
-      {!entry && <h2>Drop a PDF here</h2>}
+      {(!entry || signing) && <h2>Drop a PDF here</h2>}
       <button className="primary welcome-open" onClick={open}><FolderOpen size={17} /> {entry ? entry.button : 'Open PDF'}</button>
       {!entry && <button className="text-button project-open" onClick={project}><FilePlus2 size={15} /> Open saved project</button>}
     </section>
+    {signing && <ToolGuide tool="sign-pdf" />}
     {entry && <a className="text-button welcome-directory" href="../#pdf-tools">View all PDF tools</a>}
     {!entry && <ToolGuide tool="edit-pdf" />}
   </div>

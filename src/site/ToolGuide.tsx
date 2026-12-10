@@ -14,7 +14,7 @@ export function ToolGuide({ tool }: { tool: GuideTool }) {
     </nav>}
   </>
 
-  return tool === 'edit-pdf'
-    ? <details className="tool-guide"><summary>Editing and signing guide</summary>{content}</details>
+  return tool === 'edit-pdf' || tool === 'sign-pdf'
+    ? <details className="tool-guide"><summary>{tool === 'sign-pdf' ? 'Signing guide' : 'Editing and signing guide'}</summary>{content}</details>
     : <section className="tool-guide" aria-labelledby={`${tool}-guide`}>{content}</section>
 }

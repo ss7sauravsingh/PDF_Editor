@@ -8,6 +8,7 @@ import { siteMetadata } from './scripts/site-metadata'
 const pages = {
   '': 'Your PDFs stay on your device.',
   'edit-pdf': toolGuides['edit-pdf'].title,
+  'sign-pdf': toolGuides['sign-pdf'].title,
   about: 'About PDF Ninjaa',
   privacy: 'Privacy at PDF Ninjaa',
   'merge-pdf': toolGuides['merge-pdf'].title,

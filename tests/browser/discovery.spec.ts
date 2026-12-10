@@ -26,6 +26,7 @@ test('the sitemap lists the canonical public pages and the directory links work 
     await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content', /.+/)
     await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Compress PDF', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign PDF Online', exact: true })).toHaveAttribute('href', './sign-pdf/')
     await page.getByRole('link', { name: 'Free Online PDF Editor', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
     await page.getByText('Editing and signing guide', { exact: true }).click()
@@ -34,6 +35,10 @@ test('the sitemap lists the canonical public pages and the directory links work 
     await expect(page.getByRole('heading', { name: 'How to merge PDF files online', exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Compress PDF', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'How to reduce PDF file size online', exact: true })).toBeVisible()
+    await page.goto('./sign-pdf/')
+    await expect(page.getByRole('heading', { name: 'Sign PDF Online', exact: true })).toBeVisible()
+    await page.getByText('Signing guide', { exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'How to sign a PDF in your browser', exact: true })).toBeVisible()
   } finally {
     await context.close()
   }

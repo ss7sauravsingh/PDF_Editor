@@ -22,7 +22,7 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await expect(page.getByRole('status')).toHaveText('0 tools found')
   await page.getByRole('button', { name: 'Show all tools' }).click()
   await expect(search).toHaveValue('')
-  await expect(page.locator('.tool-card-link')).toHaveCount(15)
+  await expect(page.locator('.tool-card-link')).toHaveCount(16)
 
   await page.setViewportSize({ width: 1440, height: 920 })
   await expect(page.getByAltText('PDF Ninjaa editor displaying a sample agreement')).toBeVisible()
