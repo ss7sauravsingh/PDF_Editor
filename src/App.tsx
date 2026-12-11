@@ -15,6 +15,7 @@ import { photoBatchLimit, photoFileTypes } from './core/photoFiles'
 import { useEditor } from './core/store'
 import { getEditorLaunch } from './editorLaunch'
 import { SiteFooter } from './site/Chrome'
+import { ToolGuide } from './site/ToolGuide'
 import type { FormEdits } from './core/pdfForms'
 
 type Dialog = 'signature' | 'image' | 'preset' | 'settings' | 'export' | 'help' | 'apply' | 'text' | 'save-project' | 'form' | 'comment' | ''
@@ -634,7 +635,14 @@ export default function App() {
         <button className="primary" onClick={() => setDialog('save-project')}><Save size={16} /> Save project</button>
       </div>}
     </Modal>}
-    {dialog === 'help' && <Modal title="Keyboard shortcuts" close={closeDialog}><div className="shortcut-list">{[['Open PDF','⌘/Ctrl O'],['Download PDF','⌘/Ctrl S'],['Find document text','⌘/Ctrl F'],['Undo / Redo','⌘/Ctrl Z / Shift Z'],['Copy / Paste','⌘/Ctrl C / V'],['Duplicate / Select all','⌘/Ctrl D / A'],['Delete / Deselect','Delete / Esc'],['Move selection','Arrow keys'],['Move faster','Shift + arrows'],['Select / Text / Signature','V / T / S'],['Highlight / Whiteout','H / W']].map(([a,b]) => <div key={a}><span>{a}</span><kbd>{b}</kbd></div>)}</div><div className="dialog-footer"><button className="secondary" onClick={() => setDialog('preset')}>Signing presets</button>{!page && <button className="secondary" onClick={() => { closeDialog(); blank() }}>Start with a blank page</button>}</div></Modal>}
+    {dialog === 'help' && <Modal title="Help and shortcuts" close={closeDialog}>
+      <ToolGuide tool="edit-pdf" />
+      <section aria-labelledby="keyboard-shortcuts-heading">
+        <h3 id="keyboard-shortcuts-heading">Keyboard shortcuts</h3>
+        <div className="shortcut-list">{[['Open PDF','⌘/Ctrl O'],['Download PDF','⌘/Ctrl S'],['Find document text','⌘/Ctrl F'],['Undo / Redo','⌘/Ctrl Z / Shift Z'],['Copy / Paste','⌘/Ctrl C / V'],['Duplicate / Select all','⌘/Ctrl D / A'],['Delete / Deselect','Delete / Esc'],['Move selection','Arrow keys'],['Move faster','Shift + arrows'],['Select / Text / Signature','V / T / S'],['Highlight / Whiteout','H / W']].map(([label, key]) => <div key={label}><span>{label}</span><kbd>{key}</kbd></div>)}</div>
+      </section>
+      <div className="dialog-footer"><button className="secondary" onClick={() => setDialog('preset')}>Signing presets</button>{!page && <button className="secondary" onClick={() => { closeDialog(); blank() }}>Start with a blank page</button>}</div>
+    </Modal>}
     {confirm && <Modal title={confirm.title} close={() => setConfirm(undefined)}><p>{confirm.message}</p><div className="dialog-footer"><button className="secondary" onClick={() => setConfirm(undefined)}>Cancel</button><button className="danger" onClick={() => { const run = confirm.run; setConfirm(undefined); run() }}>Continue</button></div></Modal>}
     {toast && <Toast event={toast} dismiss={() => setToast(undefined)} />}
   </div>

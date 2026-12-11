@@ -1,4 +1,40 @@
 import { expect, test } from '@playwright/test'
+import { toolGuides } from '../../src/site/toolGuides'
+
+for (const width of [320, 1440]) {
+  test(`every tool in the directory has a usable expandable guide at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('./')
+    const links = page.locator('#pdf-tools a.tool-card-link')
+    await expect(links).toHaveCount(Object.keys(toolGuides).length)
+    const routes = await links.evaluateAll(anchors => anchors.map(anchor => (anchor as HTMLAnchorElement).href))
+    const slugs = routes.map(route => new URL(route).pathname.split('/').filter(Boolean).at(-1))
+    expect(slugs.sort()).toEqual(Object.keys(toolGuides).sort())
+
+    for (const route of routes) {
+      await test.step(new URL(route).pathname, async () => {
+        await page.goto(route)
+        await expect(page.locator('input[type="file"]').first()).toBeAttached()
+        const guide = page.locator('details.tool-guide')
+        const summary = guide.locator('summary')
+        await expect(summary).toHaveText(/\S/)
+        await expect(guide).not.toHaveAttribute('open', '')
+        await summary.press('Enter')
+        await expect(guide.locator('ol > li')).toHaveCount(3)
+        await expect(guide.getByRole('heading', { level: 2 })).toBeVisible()
+        const questions = guide.locator('.tool-guide-answer')
+        expect(await questions.count()).toBeGreaterThanOrEqual(3)
+        for (const question of await questions.all()) {
+          await expect(question.getByRole('heading', { level: 3 })).toHaveText(/\S/)
+          await expect(question.locator('p')).toHaveText(/\S/)
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        await summary.click()
+        await expect(guide).not.toHaveAttribute('open', '')
+      })
+    }
+  })
+}
 
 test('the sitemap lists the canonical public pages and the directory links work without JavaScript', async ({ browser, baseURL, request }) => {
   const sitemap = await request.get('./sitemap.xml')
