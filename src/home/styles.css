@@ -1,3 +1,5 @@
+main.site-container { padding-block-end: clamp(28px, 4vw, 52px); }
+
 .privacy-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.03fr) minmax(0, 1fr);
@@ -153,7 +155,8 @@
   gap: 15px;
   margin-top: 39px;
   padding: 21px;
-  background: var(--brand-stone);
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-line);
   border-radius: 16px;
 }
 .support-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--brand-line); border-radius: 50%; color: var(--brand-accent); }
