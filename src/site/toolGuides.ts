@@ -15,7 +15,7 @@ export const toolGuides = {
       { title: 'What kind of signature does the editor add?', answer: 'The editor adds a visible signature image. If your recipient requires a certificate-based digital signature, use the signing method they specify.' },
       { title: 'Will my PDF be uploaded?', answer: 'The editor opens, changes, and exports files in your browser. You can use it without an account, and the PDF stays on your device.' },
     ],
-    related: [],
+    related: ['word-to-pdf', 'protect-pdf'],
   },
   'merge-pdf': {
     title: 'Merge PDF',
@@ -34,7 +34,7 @@ export const toolGuides = {
       { title: 'What happens to form fields and digital signatures?', answer: 'Visible form values carry over as read-only content. Certificate-based signatures are invalidated or removed in the merged copy.' },
       { title: 'Are my files uploaded when I merge them?', answer: 'Your browser opens, previews, and merges the PDFs on your device. You can use the tool for free without an account.' },
     ],
-    related: ['split-pdf', 'compress-pdf'],
+    related: ['split-pdf', 'compress-pdf', 'unlock-pdf'],
   },
   'split-pdf': {
     title: 'Split PDF',
@@ -53,7 +53,7 @@ export const toolGuides = {
       { title: 'What is the file size limit?', answer: 'You can split one PDF up to 300 MB at a time.' },
       { title: 'Is my PDF uploaded?', answer: 'Your browser opens, previews, and splits the PDF on your device. Your original file stays intact, and no account is needed.' },
     ],
-    related: ['merge-pdf', 'edit-pdf'],
+    related: ['merge-pdf', 'edit-pdf', 'pdf-to-text'],
   },
   'remove-pdf-pages': {
     title: 'Remove Pages',
@@ -127,7 +127,7 @@ export const toolGuides = {
       { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the document engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
       { title: 'Can I convert a password-protected document?', answer: 'Open the document with its password and save an unprotected copy before converting it.' },
     ],
-    related: ['compress-pdf', 'edit-pdf'],
+    related: ['excel-to-pdf', 'html-to-pdf', 'compress-pdf'],
   },
   'excel-to-pdf': {
     title: 'Excel to PDF',
@@ -147,7 +147,7 @@ export const toolGuides = {
       { title: 'Will my spreadsheet be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. Your spreadsheet is processed on your device.' },
       { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the document engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
     ],
-    related: ['compress-pdf', 'merge-pdf'],
+    related: ['word-to-pdf', 'powerpoint-to-pdf', 'merge-pdf'],
   },
   'powerpoint-to-pdf': {
     title: 'PowerPoint to PDF',
@@ -167,7 +167,7 @@ export const toolGuides = {
       { title: 'Will my presentation be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. Your presentation is processed on your device.' },
       { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the presentation engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
     ],
-    related: ['compress-pdf', 'reorder-pdf-pages'],
+    related: ['reorder-pdf-pages', 'compress-pdf'],
   },
   'html-to-pdf': {
     title: 'HTML to PDF',
@@ -186,7 +186,7 @@ export const toolGuides = {
       { title: 'Will my HTML file be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. The HTML file is processed on your device.' },
       { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the document engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
     ],
-    related: ['compress-pdf', 'merge-pdf'],
+    related: ['word-to-pdf', 'merge-pdf', 'compress-pdf'],
   },
   'pdf-to-jpg': {
     title: 'PDF to JPG',
@@ -205,7 +205,7 @@ export const toolGuides = {
       { title: 'How large can my PDF be?', answer: 'Choose one PDF up to 300 MB. For large documents or a ZIP that would exceed 300 MB, convert smaller page ranges.' },
       { title: 'Will my PDF be uploaded?', answer: 'The conversion runs in your browser. Your PDF and exported images stay on your device.' },
     ],
-    related: ['images-to-pdf', 'split-pdf'],
+    related: ['images-to-pdf', 'pdf-to-text', 'split-pdf'],
   },
   'pdf-to-text': {
     title: 'PDF to Text',
@@ -243,7 +243,7 @@ export const toolGuides = {
       { title: 'How large can my PDF be?', answer: 'Choose one PDF up to 300 MB. The time needed to protect it depends on the file and your device.' },
       { title: 'Are my PDF and password uploaded?', answer: 'Protection runs in your browser. Your PDF and the password you enter stay on your device.' },
     ],
-    related: ['compress-pdf', 'edit-pdf'],
+    related: ['unlock-pdf', 'edit-pdf'],
   },
   'unlock-pdf': {
     title: 'Unlock PDF',

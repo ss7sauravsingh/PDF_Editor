@@ -54,6 +54,11 @@ test('the sitemap lists the canonical public pages and the directory links work 
   const imagesRedirect = await request.get('./jpg-to-pdf/')
   expect(imagesRedirect.ok()).toBeTruthy()
   expect(await imagesRedirect.text()).toContain('<link rel="canonical" href="https://pdfninjaa.com/images-to-pdf/"')
+  const toolPaths = Object.keys(toolGuides).map(slug => `/${slug}/`)
+  expect(urls.map(url => new URL(url).pathname)).toEqual(expect.arrayContaining(toolPaths))
+  const titles = new Set<string>()
+  const descriptions = new Set<string>()
+  const linkedFromTools = new Set<string>()
   for (const url of urls) {
     const path = new URL(url).pathname
     expect(url).toBe(`https://pdfninjaa.com${path}`)
@@ -64,7 +69,22 @@ test('the sitemap lists the canonical public pages and the directory links work 
     expect(html).toContain(`<link rel="canonical" href="${url}"`)
     expect(html).toContain(`<meta property="og:url" content="${url}"`)
     expect(html).toContain('<h1>')
+    if (toolPaths.includes(path)) {
+      const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
+      const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]
+      expect(title).toBeTruthy()
+      expect(description).toBeTruthy()
+      titles.add(title!)
+      descriptions.add(description!)
+      for (const [, href] of html.matchAll(/<a href="([^"]+)"/g)) {
+        const target = new URL(href, url)
+        if (target.origin === new URL(url).origin && target.pathname !== path) linkedFromTools.add(target.pathname)
+      }
+    }
   }
+  expect(titles.size).toBe(toolPaths.length)
+  expect(descriptions.size).toBe(toolPaths.length)
+  expect([...linkedFromTools]).toEqual(expect.arrayContaining(toolPaths))
 
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false })
   try {
