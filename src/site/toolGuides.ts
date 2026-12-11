@@ -207,6 +207,25 @@ export const toolGuides = {
     ],
     related: ['images-to-pdf', 'split-pdf'],
   },
+  'pdf-to-text': {
+    title: 'PDF to Text',
+    intro: 'Extract selectable text from all or selected PDF pages and save it as a plain text file.',
+    summary: 'PDF to Text guide',
+    howTo: 'How to extract text from a PDF',
+    steps: [
+      'Select Choose PDF or drop one PDF onto the page.',
+      'Leave Pages blank to extract text from the whole PDF, or enter page numbers and ranges such as 1, 3–5.',
+      'Select Extract text to download a .txt file. Use Download again for another copy, or Change pages to try a different range.',
+    ],
+    questions: [
+      { title: 'Can I extract text from a scanned PDF?', answer: 'Scanned pages need selectable text. Use optical character recognition (OCR) to make an image-only scan searchable, then open that PDF here.' },
+      { title: 'Will the text keep the original layout?', answer: 'The download is a UTF-8 plain text file. Images and styling are omitted, and text from columns or tables can appear in a different order.' },
+      { title: 'Can I use a password-protected PDF?', answer: 'Open the PDF with its password and use an unprotected copy if you have permission to remove the password.' },
+      { title: 'How large can my PDF be?', answer: 'Choose one PDF up to 300 MB. If extraction is slow on your device, try a smaller page range.' },
+      { title: 'Will my PDF be uploaded?', answer: 'Text extraction runs in your browser. Your PDF and the extracted text stay on your device.' },
+    ],
+    related: ['pdf-to-jpg', 'split-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',
