@@ -15,8 +15,9 @@ import './font-faces.css'
 import './theme.css'
 import './styles.css'
 
-if (getEditorLaunch(location.search) === 'remove') {
-  location.replace(new URL(editorUrl('remove'), new URL('../', location.href)))
+const launch = getEditorLaunch(location.search)
+if (launch === 'remove' || launch === 'reorder') {
+  location.replace(new URL(editorUrl(launch), new URL('../', location.href)))
 } else {
   createRoot(document.getElementById('root')!).render(<App />)
 }

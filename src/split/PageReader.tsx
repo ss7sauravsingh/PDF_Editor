@@ -6,7 +6,7 @@ import type { Source } from '../core/pdf'
 
 const zoomLevels = [100, 125, 150, 200, 250, 300]
 
-function ReadablePage({ source, page, scale }: { source: Source; page: Page; scale: number }) {
+function ReadablePage({ source, page, scale, position }: { source: Source; page: Page; scale: number; position: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const { w, h } = pageSize(page.w, page.h, page.rotation)
@@ -26,13 +26,13 @@ function ReadablePage({ source, page, scale }: { source: Source; page: Page; sca
   return <div className="split-reader-sheet" style={{ width: w * scale, height: h * scale }}>
     {status === 'loading' && <p role="status">Rendering page…</p>}
     {status === 'failed' && <p role="alert">This page could not be displayed.</p>}
-    <canvas ref={ref} data-ready={status === 'ready' ? 'true' : undefined} role="img" aria-label={`Rendered page ${page.index + 1}`} />
+    <canvas ref={ref} data-ready={status === 'ready' ? 'true' : undefined} role="img" aria-label={`Rendered page ${position}`} />
   </div>
 }
 
 export function PageReader({ source, pages, index, setIndex, close, selected, toggle, removing }: {
   source: Source; pages: Page[]; index: number; setIndex: (index: number) => void;
-  close: () => void; selected: boolean; toggle?: () => void; removing: boolean
+  close: () => void; selected?: boolean; toggle?: () => void; removing?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
@@ -97,7 +97,7 @@ export function PageReader({ source, pages, index, setIndex, close, selected, to
       </div>
     </div>
     <div ref={viewport} className="split-reader-scroll" aria-label={`Page ${index + 1} of ${pages.length}`} tabIndex={0}>
-      {width > 0 && <ReadablePage key={`${page.id}-${scale}`} source={source} page={page} scale={scale} />}
+      {width > 0 && <ReadablePage key={`${page.id}-${scale}`} source={source} page={page} scale={scale} position={index + 1} />}
     </div>
   </dialog>
 }

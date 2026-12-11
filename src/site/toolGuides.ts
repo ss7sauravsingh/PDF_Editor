@@ -73,6 +73,25 @@ export const toolGuides = {
     ],
     related: ['split-pdf', 'edit-pdf'],
   },
+  'reorder-pdf-pages': {
+    title: 'Reorder Pages',
+    intro: 'Preview and rearrange PDF pages, then download a copy in your new order.',
+    summary: 'Reordering pages guide',
+    howTo: 'How to reorder pages in a PDF',
+    steps: [
+      'Select Choose PDF or drop a PDF onto the page. Open any thumbnail for a larger preview.',
+      'Drag a page by its handle and drop it on the position you want. For a move across preview groups, enter the Current position and New position under Move a page, then select Move page.',
+      'Review the positions in the gallery, then select Download PDF to save the reordered copy.',
+    ],
+    questions: [
+      { title: 'Can I rearrange pages on a phone?', answer: 'Yes. Press and drag the handle on a page card. Scroll normally by swiping outside the handle.' },
+      { title: 'How do I move a page from the end to the beginning?', answer: 'In Move a page, enter the page’s current position and enter 1 as the new position. The gallery shows the page in its new place.' },
+      { title: 'Can I use a keyboard?', answer: 'Focus a drag handle and use the arrow keys to move that page one position at a time, or use the Move a page fields for any position.' },
+      { title: 'What happens to my original PDF?', answer: 'The tool creates a separate PDF in your browser. The original stays intact on your device.' },
+      { title: 'What happens to forms and digital signatures?', answer: 'Visible form values carry over as read-only content. Certificate-based signatures are invalidated or removed in the reordered copy.' },
+    ],
+    related: ['remove-pdf-pages', 'split-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

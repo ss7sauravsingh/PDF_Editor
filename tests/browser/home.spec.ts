@@ -34,7 +34,7 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await page.getByRole('button', { name: 'Organize', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Remove Pages', exact: true })).toHaveAttribute('href', './remove-pdf-pages/')
-  await expect(page.getByRole('link', { name: 'Reorder Pages', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Reorder Pages', exact: true })).toHaveAttribute('href', './reorder-pdf-pages/')
   await expect(page.getByRole('link', { name: 'Split & Extract Pages', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Merge PDF', exact: true }).click()
   await expect(page).toHaveURL(/\/merge-pdf\/$/)
