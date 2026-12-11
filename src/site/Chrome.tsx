@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, MessageSquare } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 type SitePage = 'home' | 'about' | 'tool' | 'privacy' | 'report'
@@ -41,9 +41,13 @@ export function SiteFooter({ page, compact = false, action }: { page: SitePage; 
         <nav className="footer-nav" aria-label="Footer navigation">
           <ul className="footer-links">
             <li><a href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>{compact ? 'All tools' : 'All PDF tools'}</a></li>
-            {!compact && <li><a href={`${home}about/`} aria-current={page === 'about' ? 'page' : undefined}>About PDF Ninjaa</a></li>}
-            <li><a href={page === 'privacy' ? '#analytics' : `${home}privacy/#analytics`}>Privacy choices</a></li>
-            <li><a href={`${home}report-problem/`} className="footer-report" aria-current={page === 'report' ? 'page' : undefined}>Report a problem</a></li>
+            {!compact && <li className="footer-about"><a href={`${home}about/`} aria-label="About PDF Ninjaa" aria-current={page === 'about' ? 'page' : undefined}>
+              <span className="footer-about-full">About PDF Ninjaa</span><span className="footer-about-short">About</span>
+            </a></li>}
+            <li className="footer-privacy"><a href={page === 'privacy' ? '#analytics' : `${home}privacy/#analytics`}>Privacy choices</a></li>
+            <li className="footer-report-item"><a href={`${home}report-problem/`} className="footer-report" aria-current={page === 'report' ? 'page' : undefined}>
+              {!compact && <MessageSquare className="footer-report-icon" size={16} aria-hidden="true" />} Report a problem
+            </a></li>
             {action && <li>{action}</li>}
           </ul>
         </nav>

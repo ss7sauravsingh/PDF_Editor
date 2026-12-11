@@ -67,22 +67,44 @@ test('keeps the mobile footer and privacy choices accessible before analytics co
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   const footer = page.getByRole('navigation', { name: 'Footer navigation' })
-  await expect(footer.getByRole('link')).toHaveText(['All PDF tools', 'About PDF Ninjaa', 'Privacy choices', 'Report a problem'])
-  await footer.getByRole('link', { name: 'Privacy choices', exact: true }).click({ timeout: 6000 })
+  await expect(footer.getByRole('link')).toHaveCount(4)
+  await expect(footer.getByRole('link', { name: 'About PDF Ninjaa', exact: true })).toHaveText('About', { useInnerText: true })
+  const report = footer.getByRole('link', { name: 'Report a problem', exact: true })
+  const privacy = footer.getByRole('link', { name: 'Privacy choices', exact: true })
+  const reportBox = (await report.boundingBox())!
+  const privacyBox = (await privacy.boundingBox())!
+  expect(reportBox.width).toBeCloseTo((await footer.boundingBox())!.width, 0)
+  expect(reportBox.y).toBeGreaterThanOrEqual(privacyBox.y + privacyBox.height)
+  expect(reportBox.height).toBeGreaterThanOrEqual(44)
+  const privacyLines = await privacy.evaluate(link => {
+    const text = document.createRange()
+    text.selectNodeContents(link)
+    return text.getClientRects().length
+  })
+  expect(privacyLines).toBe(1)
+  await privacy.click({ timeout: 6000 })
   await expect(page).toHaveURL(/\/privacy\/#analytics$/)
   await expect(footer.getByRole('link', { name: 'All PDF tools', exact: true })).toHaveAttribute('href', '../#pdf-tools')
   await expect(page.getByRole('heading', { name: 'Optional Google Analytics', exact: true })).toBeInViewport()
 })
 
 test('links the problem report from the footer without opening a PDF or tracking the report', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 760 })
+  await page.setViewportSize({ width: 320, height: 760 })
   await page.goto('./edit-pdf/')
-  await page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'Report a problem', exact: true }).click()
+  const footer = page.getByRole('navigation', { name: 'Footer navigation' })
+  const report = footer.getByRole('link', { name: 'Report a problem', exact: true })
+  const help = footer.getByRole('button', { name: 'Help and shortcuts' })
+  await expect(help).toBeVisible()
+  const reportBox = (await report.boundingBox())!
+  const helpBox = (await help.boundingBox())!
+  expect(reportBox.y + reportBox.height / 2).toBeCloseTo(helpBox.y + helpBox.height / 2)
+  expect(helpBox.width).toBeGreaterThanOrEqual(44)
+  await report.click()
   await expect(page).toHaveURL(/\/report-problem\/$/)
   await expect(page.getByRole('heading', { name: 'Report a problem', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'What went wrong?' })).toBeVisible()
   await expect(page.locator('input[type=file], script[src*="googletagmanager.com"]')).toHaveCount(0)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   const endpoint = await page.locator('form').getAttribute('action')
   expect(endpoint).toMatch(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/)
