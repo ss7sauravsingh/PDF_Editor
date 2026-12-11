@@ -493,6 +493,66 @@ test('reads and zooms full-size split previews across thumbnail groups', async (
   await expect(reader).toHaveCount(0)
 })
 
+test('removes marked pages locally and keeps the remaining pages in their original order', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 820 })
+  const outbound: string[] = []
+  page.on('request', request => {
+    const url = request.url()
+    if (/^https?:/.test(url) && (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET')) outbound.push(url)
+  })
+  await page.goto('./edit-pdf/?tool=remove')
+  await expect(page).toHaveURL(/\/remove-pdf-pages\/$/)
+  await expect(page.getByRole('heading', { name: 'Remove Pages', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'PDF editing tools' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeEnabled()
+  const guide = page.locator('details.tool-guide')
+  const guideToggle = guide.getByText('Removing pages guide', { exact: true })
+  await guideToggle.press('Enter')
+  await expect(guide.getByRole('listitem')).toHaveCount(3)
+
+  const source = await PDFDocument.create()
+  for (const width of [320, 360, 400, 440]) source.addPage([width, 620])
+  const input = page.getByLabel('Choose a PDF to remove pages from')
+  await input.setInputFiles({ name: 'Meeting pack.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await source.save()) })
+  const downloadButton = page.getByRole('button', { name: 'Download PDF', exact: true })
+  const selection = page.getByLabel('Pages to remove', { exact: true })
+  await expect(downloadButton).toBeDisabled()
+  await expect(guide).toHaveAttribute('open', '')
+  await guideToggle.click()
+  await selection.fill('1–4')
+  await expect(page.getByRole('alert')).toHaveText('Keep at least one page in the PDF.')
+  await expect(downloadButton).toBeDisabled()
+  await page.getByRole('button', { name: 'Clear selected pages' }).click()
+  await expect(selection).toHaveValue('')
+
+  const firstPage = page.getByRole('button', { name: 'Mark page 1 for removal', exact: true })
+  await firstPage.click()
+  await expect(firstPage).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Preview page 3', exact: true }).click()
+  const reader = page.getByRole('dialog', { name: 'Page preview' })
+  await expect(reader.getByRole('img', { name: 'Rendered page 3' })).toHaveAttribute('data-ready', 'true')
+  const mark = reader.getByRole('button', { name: 'Mark for removal', exact: true })
+  await mark.click()
+  await expect(mark).toHaveAttribute('aria-pressed', 'true')
+  await reader.getByRole('button', { name: 'Close preview' }).click()
+  await expect(selection).toHaveValue('1, 3')
+  await expect(page.getByText('2 pages remaining · 2 marked for removal', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await expect(downloadButton).toBeInViewport()
+  await page.screenshot({ path: info.outputPath('remove-pages-mobile.png'), fullPage: true })
+
+  const [download] = await Promise.all([page.waitForEvent('download'), downloadButton.click()])
+  expect(download.suggestedFilename()).toBe('Meeting pack-pages-removed.pdf')
+  const pdf = await PDFDocument.load(await readFile((await download.path())!))
+  expect(pdf.getPages().map(sheet => sheet.getWidth())).toEqual([360, 440])
+
+  await input.setInputFiles({ name: 'Single page.pdf', mimeType: 'application/pdf', buffer: await fixture(1) })
+  await expect(page.getByRole('alert')).toHaveText('This PDF has only one page. Keep at least one page in the PDF.')
+  await expect(selection).toBeDisabled()
+  await expect(downloadButton).toBeDisabled()
+  expect(outbound).toEqual([])
+})
+
 test('converts JPG and PNG images on a phone-sized screen without uploading the images', async ({ page }) => {
   const outbound: string[] = []
   page.on('request', request => {

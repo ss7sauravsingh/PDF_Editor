@@ -12,6 +12,7 @@ const pages = {
   privacy: 'Privacy at PDF Ninjaa',
   'merge-pdf': toolGuides['merge-pdf'].title,
   'split-pdf': toolGuides['split-pdf'].title,
+  'remove-pdf-pages': toolGuides['remove-pdf-pages'].title,
   'jpg-to-pdf': 'JPG to PDF',
   ...Object.fromEntries(Object.entries(utilities).map(([slug, tool]) => [slug, tool.title])),
 }

@@ -10,8 +10,13 @@ import '@fontsource-variable/noto-serif/wght-italic.css'
 import '@fontsource/noto-sans-devanagari/400.css'
 import '@fontsource/noto-sans-devanagari/700.css'
 import App from './App'
+import { editorUrl, getEditorLaunch } from './editorLaunch'
 import './font-faces.css'
 import './theme.css'
 import './styles.css'
 
-createRoot(document.getElementById('root')!).render(<App />)
+if (getEditorLaunch(location.search) === 'remove') {
+  location.replace(new URL(editorUrl('remove'), new URL('../', location.href)))
+} else {
+  createRoot(document.getElementById('root')!).render(<App />)
+}

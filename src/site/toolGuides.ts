@@ -55,6 +55,24 @@ export const toolGuides = {
     ],
     related: ['merge-pdf', 'edit-pdf'],
   },
+  'remove-pdf-pages': {
+    title: 'Remove Pages',
+    intro: 'Preview and remove unwanted PDF pages, then download a copy with the pages you keep.',
+    summary: 'Removing pages guide',
+    howTo: 'How to remove pages from a PDF',
+    steps: [
+      'Select Choose PDF or drop a PDF onto the page. Open any thumbnail to zoom in and check the content.',
+      'Use the Page buttons to mark pages for removal, or enter their numbers under Pages to remove. Select a marked page again to keep it.',
+      'Check how many pages will remain, then select Download PDF to save a new copy.',
+    ],
+    questions: [
+      { title: 'Can I remove several pages at once?', answer: 'Yes. Mark multiple pages in the gallery, or enter page numbers and ranges such as 2, 5–7. The remaining pages keep their original order.' },
+      { title: 'Can I change my selection before downloading?', answer: 'Yes. Select a marked page again to keep it, edit the page numbers, or choose Clear to start your selection over.' },
+      { title: 'Why can’t I remove every page?', answer: 'The exported PDF needs at least one page. Unmark a page you want to keep to enable the download.' },
+      { title: 'Is my original PDF changed or uploaded?', answer: 'Your browser processes the file on your device. The tool downloads a separate PDF and leaves your original file intact.' },
+    ],
+    related: ['split-pdf', 'edit-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

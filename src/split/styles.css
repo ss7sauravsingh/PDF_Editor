@@ -133,6 +133,7 @@
   font-weight: 550;
 }
 .split-page.is-included { background: var(--brand-tint); border-color: #80aa97; }
+.split-page.is-removed { background: #fff2ef; border-color: #e0a89f; }
 .split-preview-button {
   position: relative;
   display: block;
@@ -171,6 +172,9 @@
 .split-page-select:not(:disabled):hover { background: var(--brand-tint); color: var(--brand-accent); }
 .split-page-tick { display: grid; place-items: center; width: 15px; height: 15px; flex: none; border: 1px solid #879e92; border-radius: 4px; background: #fffefa; }
 [aria-pressed="true"] .split-page-tick { background: var(--brand-accent); border-color: var(--brand-accent); color: white; }
+.split-page.is-removed .split-page-select { color: #8b342c; }
+.split-page.is-removed .split-page-select:not(:disabled):hover { background: #f8dfd9; }
+.split-page.is-removed .split-page-tick { background: #8b342c; border-color: #8b342c; }
 .split-pagination { display: flex; justify-content: flex-start; align-items: center; gap: 10px; color: var(--brand-muted); font-size: 13px; }
 .split-output .split-warning { color: #694519; font-size: 12px; line-height: 1.5; }
 .split-output label.split-warning { display: flex; align-items: flex-start; gap: 7px; }
@@ -227,6 +231,8 @@
 .split-reader-toolbar output { min-width: 40px; text-align: center; color: var(--brand-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .split-reader-select { padding-inline: 10px; }
 .split-reader-select[aria-pressed="true"] { background: var(--brand-tint); border-color: #95b7a7; }
+.split-reader-remove[aria-pressed="true"] { background: #fff2ef; border-color: #e0a89f; color: #8b342c; }
+.split-reader-remove[aria-pressed="true"]:not(:disabled):hover { background: #f8dfd9; }
 .split-reader-scroll {
   overflow: auto;
   overscroll-behavior: contain;

@@ -30,9 +30,9 @@ function ReadablePage({ source, page, scale }: { source: Source; page: Page; sca
   </div>
 }
 
-export function PageReader({ source, pages, index, setIndex, close, selected, toggle }: {
+export function PageReader({ source, pages, index, setIndex, close, selected, toggle, removing }: {
   source: Source; pages: Page[]; index: number; setIndex: (index: number) => void;
-  close: () => void; selected: boolean; toggle?: () => void
+  close: () => void; selected: boolean; toggle?: () => void; removing: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
@@ -90,8 +90,9 @@ export function PageReader({ source, pages, index, setIndex, close, selected, to
           <button type="button" className="split-icon" aria-label="Zoom in" title="Zoom in" disabled={zoomIndex === zoomLevels.length - 1} onClick={() => setZoomIndex(zoomIndex + 1)}><Plus size={17} /></button>
           <button type="button" className="split-text" disabled={zoomIndex === 0} onClick={() => { setZoomIndex(0); viewport.current?.scrollTo(0, 0) }}>Fit width</button>
         </div>
-        {toggle && <button type="button" className="split-reader-select pdf-tool-secondary" aria-pressed={selected} onClick={toggle}>
-          {selected && <Check size={16} aria-hidden="true" />} {selected ? 'Selected' : 'Select page'}
+        {toggle && <button type="button" className={`split-reader-select pdf-tool-secondary${removing ? ' split-reader-remove' : ''}`} aria-pressed={selected} onClick={toggle}>
+          {selected && (removing ? <X size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />)}
+          {removing ? 'Mark for removal' : selected ? 'Selected' : 'Select page'}
         </button>}
       </div>
     </div>
