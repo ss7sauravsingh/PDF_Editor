@@ -245,6 +245,25 @@ export const toolGuides = {
     ],
     related: ['compress-pdf', 'edit-pdf'],
   },
+  'unlock-pdf': {
+    title: 'Unlock PDF',
+    intro: 'Use the current password to download an unlocked copy of your PDF.',
+    summary: 'PDF unlocking guide',
+    howTo: 'How to unlock a PDF with its password',
+    steps: [
+      'Select Choose PDF or drop a PDF onto the page.',
+      'Enter the password you use to open the PDF. Use Show password to check what you typed.',
+      'Select Unlock PDF to download an unlocked copy. Open the downloaded copy to check that it opens without asking for a password.',
+    ],
+    questions: [
+      { title: 'What if I don’t know the password?', answer: 'If the PDF asks for a password, ask the owner for it or for a copy they have unlocked.' },
+      { title: 'Why was my password rejected?', answer: 'Match the capitalization and spaces in the password, and check that you can open the original PDF using that password.' },
+      { title: 'What if the PDF opens without a password?', answer: 'Leave the password field blank. If the PDF is already unencrypted, keep using your original file.' },
+      { title: 'Can I set a new password later?', answer: 'Yes. Open the downloaded copy in Protect PDF and set a new opening password.' },
+      { title: 'Are my PDF and password uploaded?', answer: 'One PDF up to 300 MB can be processed in your browser. The file and the password you enter stay on your device.' },
+    ],
+    related: ['protect-pdf', 'edit-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',
