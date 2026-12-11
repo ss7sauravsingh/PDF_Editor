@@ -29,7 +29,7 @@ test('the sitemap lists the canonical public pages and the directory links work 
     await page.goto('./')
     await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content', /.+/)
     const footer = page.getByRole('navigation', { name: 'Footer navigation' })
-    await expect(footer.getByRole('link', { name: 'Compress a PDF', exact: true })).toHaveAttribute('href', './compress-pdf/')
+    await expect(footer.getByRole('link', { name: 'Report a problem', exact: true })).toHaveAttribute('href', './report-problem/')
     await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Compress PDF', exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Free Online PDF Editor', exact: true }).click()

@@ -61,7 +61,7 @@ test('keeps the mobile footer and privacy choices accessible before analytics co
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   const footer = page.getByRole('navigation', { name: 'Footer navigation' })
-  await expect(footer.getByRole('link', { name: 'Merge PDFs', exact: true })).toHaveAttribute('href', './merge-pdf/')
+  await expect(footer.getByRole('link')).toHaveText(['All PDF tools', 'About PDF Ninjaa', 'Privacy choices', 'Report a problem'])
   await footer.getByRole('link', { name: 'Privacy choices', exact: true }).click({ timeout: 6000 })
   await expect(page).toHaveURL(/\/privacy\/#analytics$/)
   await expect(footer.getByRole('link', { name: 'All PDF tools', exact: true })).toHaveAttribute('href', '../#pdf-tools')
