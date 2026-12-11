@@ -221,11 +221,11 @@ function Split() {
       <span className="pdf-tool-status" role="status">{progress || message}</span>
       {fileError && <p className="split-error" role="alert">{fileError}</p>}
       {!opened ?
-        <section className={`pdf-tool-drop${dragging ? ' is-over' : ''}`} aria-label="Drop a PDF here">
+        <section className={`pdf-tool-drop pdf-tool-drop-compact${dragging ? ' is-over' : ''}`} aria-labelledby="split-drop-heading">
           <span className="pdf-tool-drop-icon"><Scissors size={30} strokeWidth={1.65} aria-hidden="true" /></span>
-          <h2>Drop a PDF here</h2>
+          <h2 id="split-drop-heading">Drop a PDF here</h2>
           <button type="button" className="pdf-tool-primary" disabled={busy} onClick={() => picker.current?.click()}><Upload size={18} aria-hidden="true" /> Choose PDF</button>
-          <span>{progress || 'Select one PDF file'}</span>
+          <span>{progress || 'One PDF · Up to 300 MB'}</span>
         </section> : <>
         <div className={`split-document${dragging ? ' is-over' : ''}`}>
           <FileText size={22} aria-hidden="true" />
@@ -241,10 +241,11 @@ function Split() {
                 {option.title}
               </label>)}
             </fieldset>
-            {mode === 'extract' && <label className="split-field">Page numbers
-              <input value={selection} placeholder="1, 3, 5–8" maxLength={12000} disabled={busy} onChange={event => { invalidate(); setSelection(event.target.value) }} />
-              <span>Enter numbers or select page previews.</span>
-            </label>}
+            {mode === 'extract' && <div className="split-field">
+              <label htmlFor="split-selection">Page numbers</label>
+              <input id="split-selection" value={selection} placeholder="1, 3, 5–8" maxLength={12000} disabled={busy} aria-describedby="split-selection-help" onChange={event => { invalidate(); setSelection(event.target.value) }} />
+              <span id="split-selection-help">Enter numbers or select pages in the gallery.</span>
+            </div>}
             {mode === 'ranges' && <>
               <p className="split-help">Set a start and end page for each file.</p>
               <div className="split-ranges">
@@ -267,12 +268,18 @@ function Split() {
           </section>
           <section className="split-gallery" aria-labelledby="split-pages-heading">
             <div className="split-gallery-head">
-              <div><h2 id="split-pages-heading">Page previews</h2><p>{mode === 'extract' ? countLabel(selected.size, 'page') + ' selected' : countLabel(pageCount, 'page')}</p></div>
+              <div><h2 id="split-pages-heading">Page previews</h2><p aria-live="polite">{mode === 'extract' ? `${selected.size} of ${countLabel(pageCount, 'page')} selected` : countLabel(pageCount, 'page')}</p></div>
               {mode === 'extract' && <div className="split-actions">
                 <button type="button" className="split-text" disabled={busy || selected.size === pageCount} onClick={() => { invalidate(); setSelection(pageCount === 1 ? '1' : `1–${pageCount}`) }}>Select all</button>
-                <button type="button" className="split-text" disabled={busy || !selection} onClick={() => { invalidate(); setSelection('') }}>Clear</button>
+                <button type="button" className="split-text" aria-label="Clear selected pages" disabled={busy || !selection} onClick={() => { invalidate(); setSelection('') }}>Clear</button>
               </div>}
             </div>
+            <p className="split-preview-help">{mode === 'extract' ? 'Open a thumbnail to zoom. Use the Page buttons to select.' : 'Open a thumbnail to zoom.'}</p>
+            {pageCount > previewCount && <nav className="split-pagination" aria-label="Page previews">
+              <button type="button" className="split-icon" aria-label="Previous previews" disabled={!preview || busy} onClick={() => setPreview(value => value - 1)}><ChevronLeft size={18} /></button>
+              <span aria-live="polite">Pages {firstPreview + 1}–{firstPreview + visible.length} of {pageCount}</span>
+              <button type="button" className="split-icon" aria-label="Next previews" disabled={firstPreview + visible.length === pageCount || busy} onClick={() => setPreview(value => value + 1)}><ChevronRight size={18} /></button>
+            </nav>}
             <div className="split-page-grid">{visible.map((page, offset) => {
               const index = firstPreview + offset
               const checked = mode !== 'fixed' && selected.has(index)
@@ -287,15 +294,10 @@ function Split() {
                   </button> : <span className="split-page-number">Page {index + 1}</span>}
               </div>
             })}</div>
-            {pageCount > previewCount && <nav className="split-pagination" aria-label="Page previews">
-              <button type="button" className="split-icon" aria-label="Previous previews" disabled={!preview || busy} onClick={() => setPreview(value => value - 1)}><ChevronLeft size={18} /></button>
-              <span>Pages {firstPreview + 1}–{firstPreview + visible.length} of {pageCount}</span>
-              <button type="button" className="split-icon" aria-label="Next previews" disabled={firstPreview + visible.length === pageCount || busy} onClick={() => setPreview(value => value + 1)}><ChevronRight size={18} /></button>
-            </nav>}
           </section>
           <section className="split-output" aria-labelledby="split-output-heading">
             <h2 id="split-output-heading">{result ? 'Your download is ready' : 'Download'}</h2>
-            {groups.length > 0 && <p>{countLabel(groups.length, 'PDF')} · {countLabel(selected.size, 'page')}{archive && ' · ZIP'}</p>}
+            <p>{groups.length > 0 ? `${countLabel(groups.length, 'PDF')} · ${countLabel(selected.size, 'page')}${archive ? ' · ZIP' : ''}` : 'Choose pages to enable the download.'}</p>
             {flattened && <p className="split-warning">Form field values remain visible. The exported fields are read-only.</p>}
             {opened.source.signed && <label className="split-warning"><input type="checkbox" checked={approved} disabled={busy || Boolean(result)} onChange={event => setApproved(event.target.checked)} /> I have approval to export this document. Existing certificate-based signatures will be invalidated or removed.</label>}
             {error && <p className="split-error" role="alert">{error}</p>}
@@ -319,7 +321,7 @@ function Split() {
           </section>
         </div>
       </>}
-      {!opened && <ToolGuide tool="split-pdf" />}
+      <ToolGuide tool="split-pdf" />
     </main>
     {opened && readerPage !== undefined && <PageReader
       source={opened.source} pages={opened.pages} index={readerPage}

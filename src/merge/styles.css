@@ -1,20 +1,3 @@
-.merge-page .merge-drop {
-  min-height: clamp(228px, 29vw, 290px);
-  text-align: center;
-}
-
-.merge-page .tool-guide {
-  margin-top: 22px;
-  padding-block: 5px;
-  background: #f8faf7;
-}
-.merge-page .tool-guide[open] { padding-block-end: clamp(16px, 3vw, 26px); }
-.merge-page .tool-guide summary { padding-block: 11px; line-height: 22px; }
-.merge-page .tool-guide summary::marker,
-.merge-page .tool-guide summary:hover { color: var(--brand-accent); }
-.merge-page .tool-guide ol,
-.merge-page .tool-guide-answer { max-width: 72ch; }
-
 .merge-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 310px); align-items: start; gap: 18px; }
 .merge-queue, .merge-output { min-width: 0; border: 1px solid var(--brand-line); border-radius: 21px; }
 .merge-queue { background: #fffefa; padding: 18px; }

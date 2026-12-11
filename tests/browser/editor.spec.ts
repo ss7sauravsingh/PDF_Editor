@@ -376,10 +376,20 @@ test('extracts pages visually and splits custom and fixed ranges locally', async
     if (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(url)
   })
   await page.goto('./split-pdf/')
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeEnabled()
+  const guide = page.locator('details.tool-guide')
+  const guideToggle = guide.getByText('PDF splitting guide', { exact: true })
+  await expect(guide).not.toHaveAttribute('open', '')
+  await guideToggle.press('Enter')
+  await expect(guide.getByRole('listitem')).toHaveCount(3)
+  await expect(guide.getByRole('heading', { name: 'Why did I get a ZIP file?' })).toBeVisible()
   const choose = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose PDF', exact: true }).click()
   await (await choose).setFiles({ name: 'Original.pdf', mimeType: 'application/pdf', buffer: await fixture(5) })
   await expect(page.getByRole('navigation', { name: 'PDF editing tools' })).toHaveCount(0)
+  await expect(guide).toHaveAttribute('open', '')
+  await guideToggle.click()
+  await expect(guide).not.toHaveAttribute('open', '')
   await expect(page.locator('.split-gallery canvas[data-ready]')).toHaveCount(5)
   await page.getByLabel('Page numbers').fill('2, 4')
   await expect(page.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -434,7 +444,7 @@ test('extracts pages visually and splits custom and fixed ranges locally', async
 test('reads and zooms full-size split previews across thumbnail groups', async ({ page }, info) => {
   await page.goto('./split-pdf/')
   await page.getByLabel('Choose a PDF to split').setInputFiles({
-    name: 'Long document.pdf', mimeType: 'application/pdf', buffer: await fixture(25),
+    name: 'Project-agreement-and-supporting-documentation.pdf', mimeType: 'application/pdf', buffer: await fixture(25),
   })
   const thumbnail = page.getByRole('button', { name: 'Preview page 2', exact: true })
   await thumbnail.click()
@@ -465,10 +475,18 @@ test('reads and zooms full-size split previews across thumbnail groups', async (
   await expect(page.getByRole('button', { name: 'Page 23', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   await page.setViewportSize({ width: 320, height: 800 })
+  const nextPreviews = page.getByRole('button', { name: 'Next previews' })
+  await expect(nextPreviews).toHaveCSS('width', '44px')
+  const nextButton = (await nextPreviews.boundingBox())!
+  const previewButton = (await page.getByRole('button', { name: 'Preview page 23', exact: true }).boundingBox())!
+  expect(nextButton.y + nextButton.height).toBeLessThan(previewButton.y)
   await page.getByRole('radio', { name: 'Custom ranges' }).check()
   await page.getByRole('button', { name: 'Preview page 23', exact: true }).click()
   await expect(reader.getByRole('img', { name: 'Rendered page 23' })).toHaveAttribute('data-ready', 'true')
   expect((await reader.boundingBox())!.width).toBe(320)
+  expect(await reader.evaluate(element => element.scrollWidth)).toBe(320)
+  const previousButton = (await reader.getByRole('button', { name: 'Previous page', exact: true }).boundingBox())!
+  expect(previousButton.x).toBeGreaterThanOrEqual(0)
   await expect(reader.getByRole('button', { name: 'Select page', exact: true })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('reader-mobile.png') })
   await reader.getByRole('button', { name: 'Close preview' }).click()

@@ -155,7 +155,7 @@ function Merge() {
 
   return <>
     <SiteHeader page="tool" />
-    <main id="main" className="site-container pdf-tool-main merge-page" onDragEnter={event => {
+    <main id="main" className="site-container pdf-tool-main" onDragEnter={event => {
       if (!event.dataTransfer.types.includes('Files')) return
       event.preventDefault()
       dragDepth.current++
@@ -177,7 +177,7 @@ function Merge() {
       }} />
       {errors.length > 0 && <ul className="merge-errors" role="alert">{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>}
       <span className="pdf-tool-status" role="status">{progress || message}</span>
-      {!files.length ? <section className={`pdf-tool-drop merge-drop${fileDrag ? ' is-over' : ''}`} aria-labelledby="merge-drop-heading">
+      {!files.length ? <section className={`pdf-tool-drop pdf-tool-drop-compact${fileDrag ? ' is-over' : ''}`} aria-labelledby="merge-drop-heading">
         <span className="pdf-tool-drop-icon"><FileStack size={31} strokeWidth={1.6} aria-hidden="true" /></span>
         <h2 id="merge-drop-heading">Drop PDFs here</h2>
         <button className="pdf-tool-primary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose PDFs</button>
