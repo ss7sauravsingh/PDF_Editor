@@ -76,9 +76,10 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const jpg = utility === 'pdf-to-jpg'
   const converting = jpg || utility === 'pdf-to-text'
   const office = isOfficeTool(utility)
-  const guideTool = compress || converting || office ? utility : undefined
-  const labels = office ? officeFileLabels[utility] : undefined
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
+  const usesExportLayout = converting || protect
+  const guideTool = compress || usesExportLayout || office ? utility : undefined
+  const labels = office ? officeFileLabels[utility] : undefined
   const allowed = !office || officeBrowserSupported()
   const fileLimit = office ? 50 : 300
   const fileLabel = office ? 'file' : 'PDF'
@@ -101,12 +102,17 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const operation = useRef<AbortController | undefined>(undefined)
   const busy = Boolean(progress)
   const passwordBytes = new TextEncoder().encode(password).length
+  const passwordIssue = passwordBytes > 127 ? 'Use a shorter password. The limit is 127 bytes in UTF-8.'
+    : password.includes('\0') ? 'Remove the null character from the password.' : ''
   const mismatch = protect && Boolean(confirmation) && password !== confirmation
-  const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
+  const valid = !protect || (Boolean(password) && !passwordIssue && password === confirmation)
+  const exportSettingsTitle = protect ? 'Set an opening password' : jpg ? 'Image export settings' : 'Text extraction settings'
+  const exportResultTitle = protect ? 'Your protected PDF is ready'
+    : jpg ? (result?.blob.type === 'application/zip' ? 'Your JPGs are ready' : 'Your JPG is ready') : 'Your text file is ready'
 
   useEffect(() => {
-    if ((converting && file) || ((compress || office) && result)) resultHeading.current?.focus()
-  }, [compress, converting, file, office, result])
+    if ((usesExportLayout && file) || ((compress || office) && result)) resultHeading.current?.focus()
+  }, [compress, usesExportLayout, file, office, result])
 
   function take(files: File[]) {
     if (operation.current || !files.length || !allowed) return
@@ -122,6 +128,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
     setPages('')
     setPassword('')
     setConfirmation('')
+    if (protect) setShowPassword(false)
   }
 
   function drop(event: DragEvent) {
@@ -163,7 +170,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
           progress: (done, total) => setProgress(`Processing page ${done} of ${total}…`),
         })
       } else {
-        setProgress(compress ? 'Compressing PDF…' : 'Applying password settings…')
+        setProgress(compress ? 'Compressing PDF…' : protect ? 'Protecting PDF…' : 'Applying password settings…')
         const transformed = await runPdfWorker({ bytes, password, quality, action: utility }, start.signal)
         const base = file.name.replace(/\.pdf$/i, '') || 'document'
         const suffix = protect ? '-protected' : unlock ? '-unlocked' : '-compressed'
@@ -208,7 +215,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
           ? <p className="office-browser-note">This browser can’t run {tool.title}. Try an up-to-date desktop version of Chrome or Edge.</p>
           : <button className="pdf-tool-primary" type="button" onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {chooseLabel}</button>}
         <span>{office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`}</span>
-      </section> : <div className={`utility-layout${compress ? ' compression-layout' : office ? ' office-layout' : converting ? ' pdf-export-layout' : ''}`}>
+      </section> : <div className={`utility-layout${compress ? ' compression-layout' : office ? ' office-layout' : usesExportLayout ? ' pdf-export-layout' : ''}`}>
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
           <div><h2 title={file.name}>{file.name}</h2><p>{office && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
@@ -249,22 +256,37 @@ function UtilityPage({ utility }: { utility: Utility }) {
               ? <button type="button" className="pdf-tool-secondary" onClick={() => operation.current?.abort()}>Cancel</button>
               : <button type="button" className="pdf-tool-primary" onClick={() => void processFile()}><Icon size={17} aria-hidden="true" /> {tool.action}</button>}
           {error && <p className="utility-error" role="alert">{error}</p>}
-        </section> : converting ? <section className={`utility-card pdf-export${result ? ' pdf-export-result' : ''}`} aria-labelledby="pdf-export-heading">
+        </section> : usesExportLayout ? <section className={`utility-card pdf-export${result ? ' pdf-export-result' : ''}`} aria-labelledby="pdf-export-heading">
           <div className="pdf-export-copy">
             <h2 id="pdf-export-heading" ref={resultHeading} tabIndex={-1}>
               {result && <CheckCircle2 size={19} aria-hidden="true" />}
-              {result
-                ? jpg ? (result.blob.type === 'application/zip' ? 'Your JPGs are ready' : 'Your JPG is ready') : 'Your text file is ready'
-                : jpg ? 'Image export settings' : 'Text extraction settings'}
+              {result ? exportResultTitle : exportSettingsTitle}
             </h2>
             {result && <p className="utility-name">{result.name} · {fileSize(result.blob.size)}</p>}
           </div>
           {error && <p className="utility-error" role="alert">{error}</p>}
           {result ? <div className="pdf-export-actions">
             <button type="button" className="pdf-tool-primary" onClick={() => downloadAgain(result)}><Download size={18} aria-hidden="true" /> Download again</button>
-            <button type="button" className="pdf-tool-secondary" onClick={() => { setResult(undefined); setError('') }}>{jpg ? 'Change settings' : 'Change pages'}</button>
+            <button type="button" className="pdf-tool-secondary" onClick={() => { setResult(undefined); setError('') }}>{protect ? 'Set another password' : jpg ? 'Change settings' : 'Change pages'}</button>
           </div> : <form onSubmit={event => { event.preventDefault(); void processFile() }}>
-            <div className={`pdf-export-fields${jpg ? ' has-resolution' : ''}`}>
+            {protect ? <>
+              <div className="pdf-export-fields has-two-fields">
+                <div className="utility-field">
+                  <label htmlFor="protect-password">New password</label>
+                  <input id="protect-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={password} disabled={busy} required
+                    aria-invalid={Boolean(passwordIssue)} aria-describedby={passwordIssue ? 'protect-password-error' : 'protect-password-help'} onChange={event => { setPassword(event.target.value); setError('') }} />
+                  {passwordIssue && <small id="protect-password-error" className="password-error" role="status">{passwordIssue}</small>}
+                </div>
+                <div className="utility-field">
+                  <label htmlFor="protect-confirmation">Confirm password</label>
+                  <input id="protect-confirmation" type={showPassword ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={confirmation} disabled={busy} required
+                    aria-invalid={mismatch} aria-describedby={mismatch ? 'protect-confirmation-error' : undefined} onChange={event => { setConfirmation(event.target.value); setError('') }} />
+                  {mismatch && <small id="protect-confirmation-error" className="password-error" role="status">Passwords must match.</small>}
+                </div>
+              </div>
+              <label className="utility-check protect-show-password"><input type="checkbox" checked={showPassword} disabled={busy} onChange={event => setShowPassword(event.target.checked)} /> Show passwords</label>
+              <p id="protect-password-help">Save the password somewhere safe. You’ll need it to open the protected copy.</p>
+            </> : <div className={`pdf-export-fields${jpg ? ' has-two-fields' : ''}`}>
               <div className="utility-field">
                 <label htmlFor="pdf-export-pages">Pages</label>
                 <input id="pdf-export-pages" value={pages} placeholder="All pages" aria-describedby="pdf-export-pages-help" maxLength={12000} disabled={busy} onChange={event => { setPages(event.target.value); setError('') }} />
@@ -277,10 +299,10 @@ function UtilityPage({ utility }: { utility: Utility }) {
                   <option value={216}>216 DPI · Sharper images</option>
                 </select>
               </label>}
-            </div>
-            <p>{jpg ? 'One page downloads as a JPG. Multiple pages download together in a ZIP.' : 'Downloads as plain text (.txt). Image-only scans need text recognition (OCR) first.'}</p>
+            </div>}
+            <p>{protect ? 'Adding a password can invalidate existing digital signatures.' : jpg ? 'One page downloads as a JPG. Multiple pages download together in a ZIP.' : 'Downloads as plain text (.txt). Image-only scans need text recognition (OCR) first.'}</p>
             <div className="pdf-export-actions">
-              <button type="submit" className="pdf-tool-primary" disabled={busy}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
+              <button type="submit" className="pdf-tool-primary" disabled={busy || !valid}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
               {busy && <button type="button" className="pdf-tool-secondary" onClick={() => operation.current?.abort()}>Cancel</button>}
             </div>
             {busy && <p role="status">{progress}</p>}
@@ -293,16 +315,10 @@ function UtilityPage({ utility }: { utility: Utility }) {
             <button type="button" className="pdf-tool-primary" onClick={() => downloadAgain(result)}><Download size={18} aria-hidden="true" /> Download again</button>
             <button type="button" className="utility-text" onClick={() => setResult(undefined)}>Change settings</button>
           </> : <form onSubmit={event => { event.preventDefault(); void processFile() }}>
-            {(protect || unlock) && <>
-              <label className="utility-field">{protect ? 'New password' : 'Current PDF password'} <input type={showPassword ? 'text' : 'password'} autoComplete={protect ? 'new-password' : 'off'} value={password} disabled={busy} required={protect} onChange={event => setPassword(event.target.value)} /></label>
-              {protect && <label className="utility-field">Confirm password <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmation} disabled={busy} required onChange={event => setConfirmation(event.target.value)} /></label>}
-              <label className="utility-check"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} /> Show password</label>
-              {mismatch && <p role="status">Passwords must match.</p>}
-              {protect && passwordBytes > 127 && <p role="status">Use a password no longer than 127 UTF-8 bytes.</p>}
-              {protect && <p>Keep a copy of the password. You’ll need it to open the protected file.</p>}
-            </>}
+            <label className="utility-field">Current PDF password <input type={showPassword ? 'text' : 'password'} autoComplete="off" value={password} disabled={busy} onChange={event => setPassword(event.target.value)} /></label>
+            <label className="utility-check"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} /> Show password</label>
             <p>Changing a PDF can invalidate an existing digital signature.</p>
-            <button type="submit" className="pdf-tool-primary" disabled={busy || !valid}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
+            <button type="submit" className="pdf-tool-primary" disabled={busy}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
             {busy && <><p role="status">{progress}</p><button type="button" className="utility-text" onClick={() => operation.current?.abort()}>Cancel</button></>}
           </form>}
         </section>}

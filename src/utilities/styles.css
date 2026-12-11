@@ -104,13 +104,16 @@
 .pdf-export .utility-error { margin: 0; color: #8b342c; }
 .pdf-export form, .pdf-export-fields { display: grid; gap: 14px; }
 .pdf-export-fields { max-width: 420px; }
-.pdf-export-fields.has-resolution { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 680px; }
+.pdf-export-fields.has-two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 680px; }
 .pdf-export-fields input, .pdf-export-fields select { min-height: 44px; }
+.pdf-export .password-error { color: #8b342c; }
+.pdf-export-fields input[aria-invalid="true"] { border-color: #a44b42; }
+.protect-show-password { justify-self: start; min-height: 44px; gap: 8px; cursor: pointer; }
 .pdf-export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pdf-export-result { border-color: #b9cfc3; background: #f2f7f3; }
 
 @media (max-width: 600px) {
-  .pdf-export-fields, .pdf-export-fields.has-resolution { grid-template-columns: minmax(0, 1fr); max-width: none; }
+  .pdf-export-fields, .pdf-export-fields.has-two-fields { grid-template-columns: minmax(0, 1fr); max-width: none; }
   .pdf-export-actions > button { flex: 1; }
   .pdf-export-layout .utility-file h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 }

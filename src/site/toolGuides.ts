@@ -226,6 +226,25 @@ export const toolGuides = {
     ],
     related: ['pdf-to-jpg', 'split-pdf'],
   },
+  'protect-pdf': {
+    title: 'Protect PDF',
+    intro: 'Set a password that people must enter to open your PDF.',
+    summary: 'PDF protection guide',
+    howTo: 'How to password-protect a PDF',
+    steps: [
+      'Select Choose PDF or drop a PDF onto the page.',
+      'Enter a new password and type it again to confirm. Save the password somewhere safe.',
+      'Select Protect PDF to download an encrypted copy. Open the downloaded copy and enter the password to check it before sharing.',
+    ],
+    questions: [
+      { title: 'What does the password protect?', answer: 'The downloaded copy uses AES-256 encryption and requires the password to open. Your original file stays as it was.' },
+      { title: 'What if I forget the password?', answer: 'PDF Ninjaa does not keep a copy of the password or offer a reset. If you still have the original PDF, you can protect a fresh copy with a new password.' },
+      { title: 'Can I change or remove an existing password?', answer: 'If you have permission and know the current password, use Unlock PDF to save an unlocked copy. Protect that copy again to set a different password.' },
+      { title: 'How large can my PDF be?', answer: 'Choose one PDF up to 300 MB. The time needed to protect it depends on the file and your device.' },
+      { title: 'Are my PDF and password uploaded?', answer: 'Protection runs in your browser. Your PDF and the password you enter stay on your device.' },
+    ],
+    related: ['compress-pdf', 'edit-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',
