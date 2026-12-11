@@ -169,6 +169,25 @@ export const toolGuides = {
     ],
     related: ['compress-pdf', 'reorder-pdf-pages'],
   },
+  'html-to-pdf': {
+    title: 'HTML to PDF',
+    intro: 'Convert a saved HTML file into a PDF you can share or print.',
+    summary: 'HTML to PDF guide',
+    howTo: 'How to convert an HTML file to PDF',
+    steps: [
+      'Select Choose HTML file or drop a saved .html or .htm file onto the page.',
+      'Check the file name and select Convert to PDF. Keep this tab open until the conversion finishes.',
+      'Your PDF downloads automatically. Check the layout and use Download again if you need another copy.',
+    ],
+    questions: [
+      { title: 'Which files can I convert?', answer: 'Choose one .html or .htm file up to 50 MB. To use a web page, first save it as an HTML file on your device.' },
+      { title: 'Why are some images or styles missing?', answer: 'The converter reads a single HTML file. Put essential styles and images inside the HTML itself so the page can be converted without separate files or internet resources.' },
+      { title: 'Will the PDF look like the original web page?', answer: 'The converter imports the saved HTML as a document. Modern CSS layouts can render differently, and JavaScript does not run. Open the PDF to check the result.' },
+      { title: 'Will my HTML file be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. The HTML file is processed on your device.' },
+      { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the document engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
+    ],
+    related: ['compress-pdf', 'merge-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

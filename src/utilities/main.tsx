@@ -22,9 +22,10 @@ const icons = {
   'word-to-pdf': FileType2, 'excel-to-pdf': Sheet, 'powerpoint-to-pdf': Presentation, 'html-to-pdf': FileCode2,
 }
 const officeFileLabels = {
-  'word-to-pdf': { drop: 'Word document', choose: 'Word file', invalid: 'Choose a DOC, DOCX, ODT, or RTF document.' },
-  'excel-to-pdf': { drop: 'spreadsheet', choose: 'spreadsheet', invalid: 'Choose an XLS, XLSX, or ODS spreadsheet.' },
-  'powerpoint-to-pdf': { drop: 'presentation', choose: 'presentation', invalid: 'Choose a PPT, PPTX, or ODP presentation.' },
+  'word-to-pdf': { drop: 'a Word document', choose: 'Word file', invalid: 'Choose a DOC, DOCX, ODT, or RTF document.' },
+  'excel-to-pdf': { drop: 'a spreadsheet', choose: 'spreadsheet', invalid: 'Choose an XLS, XLSX, or ODS spreadsheet.' },
+  'powerpoint-to-pdf': { drop: 'a presentation', choose: 'presentation', invalid: 'Choose a PPT, PPTX, or ODP presentation.' },
+  'html-to-pdf': { drop: 'an HTML file', choose: 'HTML file', invalid: 'Choose an HTML or HTM file.' },
 }
 const compression = [
   { id: 'lossless', name: 'Preserve quality', detail: 'Compress the PDF structure and leave image quality intact.' },
@@ -73,15 +74,14 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
   const compress = utility === 'compress-pdf'
   const office = isOfficeTool(utility)
-  const guidedOffice = office && utility !== 'html-to-pdf'
-  const guideTool = compress || guidedOffice ? utility : undefined
-  const labels = guidedOffice ? officeFileLabels[utility] : undefined
+  const guideTool = compress || office ? utility : undefined
+  const labels = office ? officeFileLabels[utility] : undefined
   const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
   const allowed = !office || officeBrowserSupported()
   const fileLimit = office ? 50 : 300
   const fileLabel = office ? 'file' : 'PDF'
-  const dropLabel = labels?.drop ?? fileLabel
+  const dropLabel = labels?.drop ?? 'a PDF'
   const chooseLabel = labels?.choose ?? fileLabel
   const [file, setFile] = useState<File>()
   const [result, setResult] = useState<Output>()
@@ -104,16 +104,16 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
 
   useEffect(() => {
-    if ((compress || guidedOffice) && result) resultHeading.current?.focus()
-  }, [compress, guidedOffice, result])
+    if ((compress || office) && result) resultHeading.current?.focus()
+  }, [compress, office, result])
 
   function take(files: File[]) {
     if (operation.current || !files.length || !allowed) return
     setError('')
     if (files.length !== 1) { setError(`Choose one ${fileLabel} at a time.`); return }
     if (!files[0].size || files[0].size > fileLimit * 1_000_000) { setError(`Choose a nonempty ${fileLabel} up to ${fileLimit} MB.`); return }
-    if (office && !tool.accept.split(',').some(ext => files[0].name.toLowerCase().endsWith(ext))) {
-      setError(labels?.invalid ?? 'Choose one of the formats listed below the file picker.')
+    if (labels && !tool.accept.split(',').some(ext => files[0].name.toLowerCase().endsWith(ext))) {
+      setError(labels.invalid)
       return
     }
     setFile(files[0])
@@ -185,7 +185,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
   return <>
     <SiteHeader page="tool" />
     <main id="main" className="site-container pdf-tool-main utility-main" onDragEnter={event => {
-      if (!event.dataTransfer.types.includes('Files')) return
+      if (!allowed || !event.dataTransfer.types.includes('Files')) return
       event.preventDefault(); dragDepth.current++; setDragging(true)
     }} onDragLeave={event => {
       if (!event.dataTransfer.types.includes('Files')) return
@@ -193,7 +193,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
       if (!dragDepth.current) setDragging(false)
     }} onDragOver={event => {
       if (!event.dataTransfer.types.includes('Files')) return
-      event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
+      event.preventDefault(); event.dataTransfer.dropEffect = busy || !allowed ? 'none' : 'copy'
     }} onDrop={drop}>
       <PdfToolIntro title={tool.title} description={guideTool ? toolGuides[guideTool].intro : tool.description} />
       <input ref={input} type="file" accept={tool.accept} aria-label={office ? 'Choose a document file' : 'Choose a PDF file'} hidden onChange={event => {
@@ -202,17 +202,15 @@ function UtilityPage({ utility }: { utility: Utility }) {
       {error && !file && <p className="utility-error" role="alert">{error}</p>}
       {!file ? <section className={`pdf-tool-drop${guideTool ? ' pdf-tool-drop-compact' : ''}${dragging ? ' is-over' : ''}`} aria-labelledby="utility-drop-heading">
         <span className="pdf-tool-drop-icon"><Icon size={30} aria-hidden="true" /></span>
-        <h2 id="utility-drop-heading">{guidedOffice && !allowed ? 'Use a compatible browser' : `Drop a ${dropLabel} here`}</h2>
-        {guidedOffice && !allowed
+        <h2 id="utility-drop-heading">{allowed ? `Drop ${dropLabel} here` : 'Use a compatible browser'}</h2>
+        {!allowed
           ? <p className="office-browser-note">This browser can’t run {tool.title}. Try an up-to-date desktop version of Chrome or Edge.</p>
-          : <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {chooseLabel}</button>}
-        <span>{allowed || guidedOffice
-          ? office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`
-          : 'Open this converter in an up-to-date Chrome or Edge browser.'}</span>
-      </section> : <div className={`utility-layout${compress ? ' compression-layout' : guidedOffice ? ' office-layout' : ''}`}>
+          : <button className="pdf-tool-primary" type="button" onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {chooseLabel}</button>}
+        <span>{office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`}</span>
+      </section> : <div className={`utility-layout${compress ? ' compression-layout' : office ? ' office-layout' : ''}`}>
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
-          <div><h2 title={file.name}>{file.name}</h2><p>{guidedOffice && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
+          <div><h2 title={file.name}>{file.name}</h2><p>{office && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
           <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change {fileLabel}</button>
         </section>
         {compress ? <>
@@ -235,7 +233,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
               {busy && <p role="status">{progress}</p>}
             </form>
           </section>
-        </> : guidedOffice ? <section className={`utility-card office-conversion${result ? ' office-result' : ''}`} aria-labelledby="office-conversion-heading">
+        </> : office ? <section className={`utility-card office-conversion${result ? ' office-result' : ''}`} aria-labelledby="office-conversion-heading">
           <div className="office-conversion-copy">
             <h2 id="office-conversion-heading" ref={resultHeading} tabIndex={-1}>
               {result && <CheckCircle2 size={19} aria-hidden="true" />}
@@ -271,9 +269,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
               {protect && passwordBytes > 127 && <p role="status">Use a password no longer than 127 UTF-8 bytes.</p>}
               {protect && <p>Keep a copy of the password. You’ll need it to open the protected file.</p>}
             </>}
-            {office && <p>The first conversion downloads about 80 MB. Keep this tab open while it runs.</p>}
-            {utility === 'html-to-pdf' && <p>Export uses the saved HTML and local embedded assets. Remote assets and interactive scripts are excluded.</p>}
-            {!converting && !office && <p>Changing a PDF can invalidate an existing digital signature.</p>}
+            {!converting && <p>Changing a PDF can invalidate an existing digital signature.</p>}
             <button type="submit" className="pdf-tool-primary" disabled={busy || !valid}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
             {busy && <><p role="status">{progress}</p><button type="button" className="utility-text" onClick={() => operation.current?.abort()}>Cancel</button></>}
           </form>}

@@ -149,40 +149,35 @@ test('converts local Word, Excel, PowerPoint and HTML files with their text inta
     'word-to-pdf': { pick: 'Choose Word file', guide: 'Word to PDF guide', invalid: 'Choose a DOC, DOCX, ODT, or RTF document.' },
     'excel-to-pdf': { pick: 'Choose spreadsheet', guide: 'Excel to PDF guide', invalid: 'Choose an XLS, XLSX, or ODS spreadsheet.' },
     'powerpoint-to-pdf': { pick: 'Choose presentation', guide: 'PowerPoint to PDF guide', invalid: 'Choose a PPT, PPTX, or ODP presentation.' },
+    'html-to-pdf': { pick: 'Choose HTML file', guide: 'HTML to PDF guide', invalid: 'Choose an HTML or HTM file.' },
   }
   for (const [route, extension, content] of samples) {
-    const copy = route === 'html-to-pdf' ? undefined : converterCopy[route]
-    await page.setViewportSize(copy ? { width: 320, height: 820 } : { width: 1440, height: 920 })
+    const copy = converterCopy[route]
+    await page.setViewportSize({ width: 320, height: 820 })
     await page.goto(`./${route}/`)
     const input = page.getByLabel('Choose a document file')
     const guide = page.locator('details.tool-guide')
-    if (copy) {
-      await expect(page.getByRole('button', { name: copy.pick })).toBeEnabled()
-      await guide.getByText(copy.guide, { exact: true }).press('Enter')
-      await expect(guide.getByRole('listitem')).toHaveCount(3)
-      await input.setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsupported extension') })
-      await expect(page.getByRole('alert')).toHaveText(copy.invalid)
-    }
+    await expect(page.getByRole('button', { name: copy.pick })).toBeEnabled()
+    await guide.getByText(copy.guide, { exact: true }).press('Enter')
+    await expect(guide.getByRole('listitem')).toHaveCount(3)
+    await input.setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsupported extension') })
+    await expect(page.getByRole('alert')).toHaveText(copy.invalid)
     await input.setInputFiles(`tests/fixtures/office/sample.${extension}`)
-    if (copy) {
-      await expect(guide).toHaveAttribute('open', '')
-      await guide.getByText(copy.guide, { exact: true }).click()
-      await expect(page.getByRole('region', { name: 'Source file' })).toContainText(extension.toUpperCase())
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-    }
+    await expect(guide).toHaveAttribute('open', '')
+    await guide.getByText(copy.guide, { exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Source file' })).toContainText(extension.toUpperCase())
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     const pending = page.waitForEvent('download', { timeout: 55_000 })
     await page.getByRole('button', { name: 'Convert to PDF', exact: true }).click()
     const file = await pending
     const pdf = await readFile((await file.path())!)
     expect(file.suggestedFilename()).toBe('sample.pdf')
     expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(0)
-    if (copy) {
-      const result = page.getByRole('region', { name: 'Your PDF is ready' })
-      await expect(result.getByText(/sample\.pdf/)).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Change file' })).toBeEnabled()
-      const again = await download(page, 'Download again')
-      expect(await readFile((await again.path())!)).toEqual(pdf)
-    }
+    const result = page.getByRole('region', { name: 'Your PDF is ready' })
+    await expect(result.getByText(/sample\.pdf/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change file' })).toBeEnabled()
+    const again = await download(page, 'Download again')
+    expect(await readFile((await again.path())!)).toEqual(pdf)
     await page.goto('./pdf-to-text/')
     await choose(page, pdf)
     const text = await download(page, 'Extract text')
@@ -191,13 +186,14 @@ test('converts local Word, Excel, PowerPoint and HTML files with their text inta
   expect(requests).toEqual([])
 })
 
-test('explains the guided Office converters’ browser requirements before file selection', async ({ page }) => {
+test('explains the Office converters’ browser requirements before file selection', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await page.addInitScript(() => Object.defineProperty(WebAssembly, 'promising', { value: undefined }))
   for (const [route, button, guide] of [
     ['word-to-pdf', 'Choose Word file', 'Word to PDF guide'],
     ['excel-to-pdf', 'Choose spreadsheet', 'Excel to PDF guide'],
     ['powerpoint-to-pdf', 'Choose presentation', 'PowerPoint to PDF guide'],
+    ['html-to-pdf', 'Choose HTML file', 'HTML to PDF guide'],
   ]) {
     await page.goto(`./${route}/`)
     await expect(page.getByRole('heading', { name: 'Use a compatible browser' })).toBeVisible()
