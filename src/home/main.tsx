@@ -32,7 +32,7 @@ const tools: Tool[] = [
   { title: 'Split & Extract Pages', description: 'Save selected pages or split them into separate PDFs.', category: 'Organize', icon: Scissors, launch: 'extract' },
   { title: 'Remove Pages', description: 'Delete unwanted pages and save a shorter PDF.', category: 'Organize', icon: Trash2, launch: 'remove' },
   { title: 'Reorder Pages', description: 'Arrange pages in the order you need.', category: 'Organize', icon: ArrowUpDown, launch: 'reorder' },
-  { title: 'JPG to PDF', description: 'Turn JPG, PNG, or WebP images into one PDF.', category: 'Convert to PDF', icon: ImagePlus, launch: 'photos' },
+  { title: 'Images to PDF', description: 'Turn JPG, PNG, or WebP images into one PDF.', category: 'Convert to PDF', icon: ImagePlus, launch: 'photos', keywords: 'jpeg' },
   { ...utilities['compress-pdf'], category: 'Optimize', icon: Minimize2, utility: 'compress-pdf' },
   { ...utilities['word-to-pdf'], category: 'Convert to PDF', icon: FileType2, utility: 'word-to-pdf' },
   { ...utilities['excel-to-pdf'], category: 'Convert to PDF', icon: Sheet, utility: 'excel-to-pdf' },

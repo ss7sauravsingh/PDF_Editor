@@ -54,7 +54,7 @@ export function siteMetadata(headings: Record<string, string>) {
           : ''
         const footer = renderToStaticMarkup(createElement(SiteFooter, {
           page: !page.slug ? 'home' : page.slug === 'about' || page.slug === 'privacy' ? page.slug : 'tool',
-          compact: page.slug === 'edit-pdf' || page.slug === 'jpg-to-pdf',
+          compact: page.slug === 'edit-pdf',
         }))
         const shell = `<main style="max-width:72rem;margin:3rem auto;padding:0 1rem">
           <h1>${escapeHtml(page.heading)}</h1><p>${description}</p>

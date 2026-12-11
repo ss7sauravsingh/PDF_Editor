@@ -92,6 +92,24 @@ export const toolGuides = {
     ],
     related: ['remove-pdf-pages', 'split-pdf'],
   },
+  'images-to-pdf': {
+    title: 'Images to PDF',
+    intro: 'Combine JPG, PNG, and WebP images into one PDF. Each image becomes a page.',
+    summary: 'Images to PDF guide',
+    howTo: 'How to convert images to a PDF',
+    steps: [
+      'Select Choose images or drop JPG, PNG, or WebP files onto the page.',
+      'Check the image previews. Use the arrows to set the page order, or use Add images to add more.',
+      'Enter a file name and select Download PDF to save the combined document.',
+    ],
+    questions: [
+      { title: 'Can I mix JPG, PNG, and WebP files?', answer: 'Yes. You can use any combination of these formats, including JPEG files. Each image gets its own PDF page.' },
+      { title: 'How does the tool size each page?', answer: 'Images fit on A4 pages with their proportions preserved. Wide images use landscape pages, and the others use portrait pages.' },
+      { title: 'How large can the images be?', answer: 'Each image can be up to 30 MB, with a combined limit of 150 MB per PDF.' },
+      { title: 'Are my images uploaded?', answer: 'Your browser previews and converts the images on your device. The PDF downloads directly to your device.' },
+    ],
+    related: ['reorder-pdf-pages', 'compress-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

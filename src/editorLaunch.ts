@@ -3,7 +3,7 @@ export const editorLaunches = {
   extract: { url: './split-pdf/', title: 'Split & Extract Pages', description: 'Choose a PDF to extract pages or download page groups as separate files.', button: 'Choose PDF' },
   remove: { url: './remove-pdf-pages/', title: 'Remove Pages', description: 'Choose a PDF and mark the pages to remove.', button: 'Choose PDF' },
   reorder: { url: './reorder-pdf-pages/', title: 'Reorder Pages', description: 'Choose a PDF and arrange its pages in a new order.', button: 'Choose PDF' },
-  photos: { url: './jpg-to-pdf/', title: 'JPG to PDF', description: 'Choose JPG, PNG, or WebP images to combine into one PDF.', button: 'Choose images' },
+  photos: { url: './images-to-pdf/', title: 'Images to PDF', description: 'Choose JPG, PNG, or WebP images to combine into one PDF.', button: 'Choose images' },
 }
 
 export type EditorLaunch = keyof typeof editorLaunches

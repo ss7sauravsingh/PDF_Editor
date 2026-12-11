@@ -553,19 +553,29 @@ test('removes marked pages locally and keeps the remaining pages in their origin
   expect(outbound).toEqual([])
 })
 
-test('converts JPG and PNG images on a phone-sized screen without uploading the images', async ({ page }) => {
+test('combines JPG, PNG, and WebP previews into an ordered PDF without uploading the images', async ({ page }, info) => {
   const outbound: string[] = []
+  const rendererRequests: string[] = []
   page.on('request', request => {
     const url = request.url()
     if (url.startsWith('blob:')) return
-    if (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(url)
+    if (!url.startsWith('data:') && (!url.startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET')) outbound.push(url)
+    if (/pdf-(?:renderer|worker)/.test(url)) rendererRequests.push(url)
   })
-  await page.setViewportSize({ width: 390, height: 760 })
+  await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('./jpg-to-pdf/')
+  await expect(page).toHaveURL(/\/images-to-pdf\/$/)
+  await expect(page.getByRole('heading', { name: 'Images to PDF', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'PDF editing tools' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Choose images', exact: true })).toBeEnabled()
+  const guide = page.locator('details.tool-guide')
+  const summary = guide.getByText('Images to PDF guide', { exact: true })
+  await summary.press('Enter')
+  await expect(guide.getByRole('listitem')).toHaveCount(3)
   const choose = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose images', exact: true }).click()
   const images = await page.evaluate(() => {
-    return [[120, 75, 'image/jpeg'], [75, 120, 'image/png']].map(([width, height, mime]) => {
+    return [[120, 75, 'image/jpeg'], [75, 120, 'image/png'], [150, 60, 'image/webp']].map(([width, height, mime]) => {
       const canvas = document.createElement('canvas')
       canvas.width = Number(width)
       canvas.height = Number(height)
@@ -578,14 +588,32 @@ test('converts JPG and PNG images on a phone-sized screen without uploading the 
   await (await choose).setFiles([
     { name: 'Landscape.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(images[0], 'base64') },
     { name: 'Portrait.png', mimeType: 'image/png', buffer: Buffer.from(images[1], 'base64') },
+    { name: 'Wide.webp', mimeType: 'image/webp', buffer: Buffer.from(images[2], 'base64') },
+    { name: 'Broken.png', mimeType: 'image/png', buffer: Buffer.from('broken image') },
   ])
-  await expect(page.locator('.page-wrap')).toHaveCount(2)
-  await expect(currentPage(page).locator('canvas.pdf-canvas')).toHaveAttribute('data-ready', 'true')
-  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
-  const download = page.waitForEvent('download')
-  await page.getByRole('dialog').getByRole('button', { name: 'Download PDF' }).click()
-  const pdf = await PDFDocument.load(await readFile((await (await download).path())!))
-  expect(pdf.getPages().map(sheet => sheet.getWidth() > sheet.getHeight())).toEqual([true, false])
+  await expect(page.getByRole('alert')).toContainText('Broken.png: The image could not be opened.')
+  await expect(guide).toHaveAttribute('open', '')
+  await summary.click()
+  const rows = page.getByRole('list', { name: 'Image page order' }).getByRole('listitem')
+  await expect(rows).toHaveCount(3)
+  await page.getByRole('button', { name: 'Move Wide.webp earlier', exact: true }).click()
+  await expect(rows.nth(1)).toContainText('Wide.webp')
+  await expect.poll(() => rows.nth(1).locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(150)
+  const filename = page.getByLabel('File name', { exact: true })
+  await filename.fill('.pdf')
+  const downloadButton = page.getByRole('button', { name: 'Download PDF', exact: true })
+  await expect(downloadButton).toBeDisabled()
+  await filename.fill('Trip photos.pdf')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.screenshot({ path: info.outputPath('images-to-pdf-mobile.png'), fullPage: true })
+  const [download] = await Promise.all([page.waitForEvent('download'), downloadButton.click()])
+  expect(download.suggestedFilename()).toBe('Trip photos.pdf')
+  const pdf = await PDFDocument.load(await readFile((await download.path())!))
+  expect(pdf.getPages().map(sheet => sheet.getWidth() > sheet.getHeight())).toEqual([true, true, false])
+  await page.getByRole('button', { name: 'Remove Wide.webp', exact: true }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(downloadButton).toBeEnabled()
+  expect(rendererRequests).toEqual([])
   expect(outbound).toEqual([])
 })
 

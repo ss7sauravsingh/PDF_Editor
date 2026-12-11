@@ -11,6 +11,7 @@ import { normalizeRotation, pageSize } from './core/coordinates'
 import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Sources, type TextHit } from './core/pdf'
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
+import { photoBatchLimit, photoFileTypes } from './core/photoFiles'
 import { useEditor } from './core/store'
 import { getEditorLaunch } from './editorLaunch'
 import { SiteFooter } from './site/Chrome'
@@ -23,7 +24,6 @@ type PageCopies = { id: string; items: Item[] }
 const emptySources: Sources = Object.create(null)
 const narrowLayout = '(max-width: 600px)'
 const pdfFileTypes = '.pdf,application/pdf'
-const photoFileTypes = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
 const percent = (n: number) => `${Math.round(n * 100)}%`
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
 const sourceIds = (pages: Page[]) => new Set(pages.flatMap(page => page.source ? [page.source] : []))
@@ -246,7 +246,7 @@ export default function App() {
   }
   function createPhotoDocument(files: File[]) {
     if (!files.length) return
-    if (files.reduce((size, file) => size + file.size, 0) > 150_000_000) {
+    if (files.reduce((size, file) => size + file.size, 0) > photoBatchLimit) {
       showToast('Choose up to 150 MB of images at a time.', true)
       return
     }

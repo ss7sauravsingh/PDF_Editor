@@ -23,6 +23,9 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await page.getByRole('button', { name: 'Show all tools' }).click()
   await expect(search).toHaveValue('')
   await expect(page.locator('.tool-card-link')).toHaveCount(15)
+  await search.fill('JPEG')
+  await expect(page.getByRole('link', { name: 'Images to PDF', exact: true })).toHaveAttribute('href', './images-to-pdf/')
+  await page.getByRole('button', { name: 'Clear tool search' }).click()
 
   await page.setViewportSize({ width: 1440, height: 920 })
   await expect(page.getByAltText('PDF Ninjaa editor displaying a sample agreement')).toBeVisible()

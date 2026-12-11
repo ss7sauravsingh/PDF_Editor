@@ -14,7 +14,7 @@ const pages = {
   'split-pdf': toolGuides['split-pdf'].title,
   'remove-pdf-pages': toolGuides['remove-pdf-pages'].title,
   'reorder-pdf-pages': toolGuides['reorder-pdf-pages'].title,
-  'jpg-to-pdf': 'JPG to PDF',
+  'images-to-pdf': toolGuides['images-to-pdf'].title,
   ...Object.fromEntries(Object.entries(utilities).map(([slug, tool]) => [slug, tool.title])),
 }
 
@@ -35,7 +35,7 @@ export default defineConfig({
     // Font subsetting loads only during standard exports that need it.
     chunkSizeWarningLimit: 750,
     rollupOptions: {
-      input: { ...site.inputs, signRedirect: 'sign-pdf/index.html', reportProblem: 'report-problem/index.html' },
+      input: { ...site.inputs, signRedirect: 'sign-pdf/index.html', jpgRedirect: 'jpg-to-pdf/index.html', reportProblem: 'report-problem/index.html' },
       output: {
         onlyExplicitManualChunks: true,
         manualChunks(id) {

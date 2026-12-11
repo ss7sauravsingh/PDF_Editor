@@ -16,7 +16,7 @@ import './theme.css'
 import './styles.css'
 
 const launch = getEditorLaunch(location.search)
-if (launch === 'remove' || launch === 'reorder') {
+if (launch === 'remove' || launch === 'reorder' || launch === 'photos') {
   location.replace(new URL(editorUrl(launch), new URL('../', location.href)))
 } else {
   createRoot(document.getElementById('root')!).render(<App />)
