@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
 import { PDFDocument, degrees } from 'pdf-lib'
 
-async function fixture(withPadding = false) {
+async function fixture(withPadding = false, useObjectStreams = true) {
   const pdf = await PDFDocument.create()
   const first = pdf.addPage([440, 560])
   first.drawText('Private sample page one', { x: 45, y: 500, size: 22 })
@@ -11,7 +11,7 @@ async function fixture(withPadding = false) {
   const second = pdf.addPage([440, 560])
   second.drawText('Second page selected', { x: 45, y: 500, size: 22 })
   second.setRotation(degrees(90))
-  return Buffer.from(await pdf.save())
+  return Buffer.from(await pdf.save({ useObjectStreams }))
 }
 
 async function choose(page: Page, buffer: Buffer, name = 'Sample.pdf') {
@@ -68,6 +68,22 @@ test('compresses locally while retaining page structure and searchable text', as
   const text = await download(page, 'Extract text')
   expect(text.suggestedFilename()).toBe('Sample.txt')
   expect((await readFile((await text.path())!, 'utf8')).trim()).toBe('Second page selected')
+})
+
+test('compresses a readable PDF with a recoverable cross-reference warning', async ({ page }) => {
+  await page.goto('./compress-pdf/')
+  const clean = (await fixture(true, false)).toString('latin1')
+  const damaged = Buffer.from(clean.replace(/(startxref\s+)\d+(\s+%%EOF)/, (_, start, end) => `${start}0${end}`), 'latin1')
+  expect(damaged.equals(Buffer.from(clean, 'latin1'))).toBe(false)
+  await choose(page, damaged, 'Scanned copy.pdf')
+  await page.getByRole('radio', { name: /Smaller file/ }).check()
+  const saved = await download(page, 'Compress PDF')
+  expect(saved.suggestedFilename()).toBe('Scanned copy-compressed.pdf')
+  const bytes = await readFile((await saved.path())!)
+  expect(bytes.length).toBeLessThan(damaged.length)
+  const pdf = await PDFDocument.load(bytes)
+  expect(pdf.getPages().map(sheet => sheet.getRotation().angle)).toEqual([0, 90])
+  await expect(page.getByRole('region', { name: 'PDF compressed', exact: true })).toBeVisible()
 })
 
 test('converts selected pages to JPG or an ordered ZIP on mobile', async ({ page }) => {

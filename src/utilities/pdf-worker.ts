@@ -10,6 +10,16 @@ export type PdfJob = {
 
 configure({ wasmUrl: new URL(wasmUrl, self.location.href) })
 
+async function verifyRecoveredPdf(input: Uint8Array, output: Uint8Array) {
+  const { exitCode, stdout } = await run(['--suppress-recovery', '--check', '--show-npages', 'output.pdf'], { 'output.pdf': output })
+  if (exitCode !== 0) return false
+
+  const outputPages = stdout.trim().split('\n').at(-1)
+  const inputCount = await run(['--show-npages', 'input.pdf'], { 'input.pdf': input })
+  const inputPages = inputCount.stdout.trim()
+  return (inputCount.exitCode === 0 || inputCount.exitCode === 3) && /^[1-9]\d*$/.test(inputPages) && outputPages === inputPages
+}
+
 async function processJob({ bytes, action, quality, password }: PdfJob) {
   if (action === 'protect-pdf') {
     const ownerPassword = Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join('')
@@ -22,10 +32,12 @@ async function processJob({ bytes, action, quality, password }: PdfJob) {
   const images = quality === 'lossless' ? [] : [
     '--optimize-images', `--jpeg-quality=${quality === 'balanced' ? 82 : 58}`, '--oi-min-width=64', '--oi-min-height=64',
   ]
-  const result = await run(['--object-streams=generate', '--recompress-flate', '--compression-level=9', ...images, 'input.pdf', 'output.pdf'], { 'input.pdf': bytes })
-  if (result.exitCode === 0 && result.files['output.pdf']?.length) return result.files['output.pdf']
-  if (/password|encrypted/i.test(result.stderr)) throw new Error('This PDF is protected. Open an unlocked copy to compress it.')
-  // qpdf returns a separate status for recovered or partially readable PDFs.
+  const { exitCode, stderr, files: { 'output.pdf': output } } = await run(
+    ['--object-streams=generate', '--recompress-flate', '--compression-level=9', ...images, 'input.pdf', 'output.pdf'],
+    { 'input.pdf': bytes },
+  )
+  if (output?.length && (exitCode === 0 || (exitCode === 3 && await verifyRecoveredPdf(bytes, output)))) return output
+  if (/password|encrypted/i.test(stderr)) throw new Error('This PDF is protected. Open an unlocked copy to compress it.')
   throw new Error('This PDF could not be compressed safely. Try a readable copy.')
 }
 
