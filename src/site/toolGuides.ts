@@ -188,6 +188,25 @@ export const toolGuides = {
     ],
     related: ['compress-pdf', 'merge-pdf'],
   },
+  'pdf-to-jpg': {
+    title: 'PDF to JPG',
+    intro: 'Save all or selected PDF pages as JPG images you can share individually.',
+    summary: 'PDF to JPG guide',
+    howTo: 'How to convert PDF pages to JPG',
+    steps: [
+      'Select Choose PDF or drop a PDF onto the page.',
+      'Leave Pages blank for the whole PDF, or enter page numbers and ranges such as 1, 3–5. Choose an image resolution.',
+      'Select Convert to JPG. One page downloads as a JPG. Open the ZIP to find the images if you converted several pages.',
+    ],
+    questions: [
+      { title: 'Which resolution should I choose?', answer: 'Use 96 DPI for smaller images, 144 DPI for everyday sharing, or 216 DPI for finer detail and larger files. Try a lower resolution if a page is too large to convert.' },
+      { title: 'Why did I get a ZIP file?', answer: 'Each page becomes its own JPG. The ZIP keeps multiple images together and names them by their original page numbers.' },
+      { title: 'Can I convert a scanned PDF?', answer: 'Yes. Each selected page is rendered as an image, including scanned pages.' },
+      { title: 'How large can my PDF be?', answer: 'Choose one PDF up to 300 MB. For large documents or a ZIP that would exceed 300 MB, convert smaller page ranges.' },
+      { title: 'Will my PDF be uploaded?', answer: 'The conversion runs in your browser. Your PDF and exported images stay on your device.' },
+    ],
+    related: ['images-to-pdf', 'split-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

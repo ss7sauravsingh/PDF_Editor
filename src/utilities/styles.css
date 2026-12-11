@@ -94,3 +94,25 @@
   .office-conversion { grid-template-columns: minmax(0, 1fr); }
   .office-layout .utility-file h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 }
+
+.jpg-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.jpg-layout .utility-file { background: var(--brand-stone); }
+.jpg-export { display: grid; gap: 14px; padding: clamp(13px, 2.25vw, 24px); }
+.jpg-export h2 { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; border-radius: 4px; scroll-margin-block: 78px 12px; }
+.jpg-export h2 svg { flex: none; color: var(--brand-accent); }
+.jpg-export-copy p { margin-top: 5px; }
+.jpg-export .utility-error { margin: 0; color: #8b342c; }
+.jpg-export form, .jpg-fields { display: grid; gap: 14px; }
+.jpg-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 680px; }
+.jpg-fields input, .jpg-fields select { min-height: 44px; }
+.jpg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.jpg-result { border-color: #b9cfc3; background: #f2f7f3; }
+
+@media (max-width: 600px) {
+  .jpg-fields { grid-template-columns: minmax(0, 1fr); }
+  .jpg-actions > button { flex: 1; }
+  .jpg-layout .utility-file h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 380px) {
+  .jpg-result .jpg-actions { flex-direction: column; }
+}

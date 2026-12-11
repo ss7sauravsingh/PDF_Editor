@@ -73,10 +73,11 @@ function runPdfWorker(job: PdfJob, signal: AbortSignal) {
 function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
   const compress = utility === 'compress-pdf'
+  const jpg = utility === 'pdf-to-jpg'
   const office = isOfficeTool(utility)
-  const guideTool = compress || office ? utility : undefined
+  const guideTool = compress || jpg || office ? utility : undefined
   const labels = office ? officeFileLabels[utility] : undefined
-  const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
+  const converting = jpg || utility === 'pdf-to-text'
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
   const allowed = !office || officeBrowserSupported()
   const fileLimit = office ? 50 : 300
@@ -104,8 +105,8 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
 
   useEffect(() => {
-    if ((compress || office) && result) resultHeading.current?.focus()
-  }, [compress, office, result])
+    if ((jpg && file) || ((compress || office) && result)) resultHeading.current?.focus()
+  }, [compress, file, jpg, office, result])
 
   function take(files: File[]) {
     if (operation.current || !files.length || !allowed) return
@@ -207,7 +208,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
           ? <p className="office-browser-note">This browser can’t run {tool.title}. Try an up-to-date desktop version of Chrome or Edge.</p>
           : <button className="pdf-tool-primary" type="button" onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {chooseLabel}</button>}
         <span>{office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`}</span>
-      </section> : <div className={`utility-layout${compress ? ' compression-layout' : office ? ' office-layout' : ''}`}>
+      </section> : <div className={`utility-layout${compress ? ' compression-layout' : office ? ' office-layout' : jpg ? ' jpg-layout' : ''}`}>
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
           <div><h2 title={file.name}>{file.name}</h2><p>{office && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
@@ -248,6 +249,40 @@ function UtilityPage({ utility }: { utility: Utility }) {
               ? <button type="button" className="pdf-tool-secondary" onClick={() => operation.current?.abort()}>Cancel</button>
               : <button type="button" className="pdf-tool-primary" onClick={() => void processFile()}><Icon size={17} aria-hidden="true" /> {tool.action}</button>}
           {error && <p className="utility-error" role="alert">{error}</p>}
+        </section> : jpg ? <section className={`utility-card jpg-export${result ? ' jpg-result' : ''}`} aria-labelledby="jpg-export-heading">
+          <div className="jpg-export-copy">
+            <h2 id="jpg-export-heading" ref={resultHeading} tabIndex={-1}>
+              {result && <CheckCircle2 size={19} aria-hidden="true" />}
+              {result ? result.blob.type === 'application/zip' ? 'Your JPGs are ready' : 'Your JPG is ready' : 'Image export settings'}
+            </h2>
+            {result && <p className="utility-name">{result.name} · {fileSize(result.blob.size)}</p>}
+          </div>
+          {error && <p className="utility-error" role="alert">{error}</p>}
+          {result ? <div className="jpg-actions">
+            <button type="button" className="pdf-tool-primary" onClick={() => downloadAgain(result)}><Download size={18} aria-hidden="true" /> Download again</button>
+            <button type="button" className="pdf-tool-secondary" onClick={() => { setResult(undefined); setError('') }}>Change settings</button>
+          </div> : <form onSubmit={event => { event.preventDefault(); void processFile() }}>
+            <div className="jpg-fields">
+              <div className="utility-field">
+                <label htmlFor="jpg-pages">Pages</label>
+                <input id="jpg-pages" value={pages} placeholder="All pages" aria-describedby="jpg-pages-help" maxLength={12000} disabled={busy} onChange={event => { setPages(event.target.value); setError('') }} />
+                <small id="jpg-pages-help">Leave blank for all pages, or enter a range like 1, 3–5.</small>
+              </div>
+              <label className="utility-field">Resolution
+                <select value={resolution} disabled={busy} onChange={event => { setResolution(Number(event.target.value)); setError('') }}>
+                  <option value={96}>96 DPI · Smaller files</option>
+                  <option value={144}>144 DPI · Standard</option>
+                  <option value={216}>216 DPI · Sharper images</option>
+                </select>
+              </label>
+            </div>
+            <p>One page downloads as a JPG. Multiple pages download together in a ZIP.</p>
+            <div className="jpg-actions">
+              <button type="submit" className="pdf-tool-primary" disabled={busy}><FileImage size={17} aria-hidden="true" /> {tool.action}</button>
+              {busy && <button type="button" className="pdf-tool-secondary" onClick={() => operation.current?.abort()}>Cancel</button>}
+            </div>
+            {busy && <p role="status">{progress}</p>}
+          </form>}
         </section> : <section className="utility-card utility-output" aria-labelledby="utility-heading">
           <h2 id="utility-heading">{result ? 'Download ready' : protect || unlock ? 'Password settings' : 'Export options'}</h2>
           {error && <p className="utility-error" role="alert">{error}</p>}
@@ -257,9 +292,6 @@ function UtilityPage({ utility }: { utility: Utility }) {
             <button type="button" className="utility-text" onClick={() => setResult(undefined)}>Change settings</button>
           </> : <form onSubmit={event => { event.preventDefault(); void processFile() }}>
             {converting && <label className="utility-field">Pages <input value={pages} placeholder="All pages" maxLength={12000} disabled={busy} onChange={event => setPages(event.target.value)} /><small>Use page numbers or ranges such as 1, 3–5.</small></label>}
-            {utility === 'pdf-to-jpg' && <label className="utility-field">Resolution <select value={resolution} disabled={busy} onChange={event => setResolution(Number(event.target.value))}>
-              <option value={96}>96 DPI</option><option value={144}>144 DPI</option><option value={216}>216 DPI</option>
-            </select><small>Multiple images download together in a ZIP.</small></label>}
             {utility === 'pdf-to-text' && <p>Text is saved as UTF-8. Scanned pages need OCR first.</p>}
             {(protect || unlock) && <>
               <label className="utility-field">{protect ? 'New password' : 'Current PDF password'} <input type={showPassword ? 'text' : 'password'} autoComplete={protect ? 'new-password' : 'off'} value={password} disabled={busy} required={protect} onChange={event => setPassword(event.target.value)} /></label>
