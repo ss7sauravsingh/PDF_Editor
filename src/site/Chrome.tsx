@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-type SitePage = 'home' | 'about' | 'tool' | 'privacy'
+type SitePage = 'home' | 'about' | 'tool' | 'privacy' | 'report'
 const homePath = (page: SitePage) => page === 'home' ? './' : '../'
 const footerTools = [
   { slug: 'edit-pdf', label: 'PDF editor', tool: 'Edit PDF' },
@@ -51,9 +51,10 @@ export function SiteFooter({ page, compact = false, action }: { page: SitePage; 
             </li>)}
           </ul>}
           <ul className="footer-links">
-            <li><a href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>All PDF tools</a></li>
-            <li><a href={`${home}about/`} aria-current={page === 'about' ? 'page' : undefined}>{compact ? 'About' : 'About PDF Ninjaa'}</a></li>
+            <li><a href={page === 'home' ? '#pdf-tools' : `${home}#pdf-tools`}>{compact ? 'All tools' : 'All PDF tools'}</a></li>
+            {!compact && <li><a href={`${home}about/`} aria-current={page === 'about' ? 'page' : undefined}>About PDF Ninjaa</a></li>}
             <li><a href={page === 'privacy' ? '#analytics' : `${home}privacy/#analytics`}>Privacy choices</a></li>
+            <li><a href={`${home}report-problem/`} aria-current={page === 'report' ? 'page' : undefined}>Report a problem</a></li>
             {action && <li>{action}</li>}
           </ul>
         </nav>

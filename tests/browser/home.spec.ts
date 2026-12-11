@@ -68,6 +68,30 @@ test('keeps the mobile footer and privacy choices accessible before analytics co
   await expect(page.getByRole('heading', { name: 'Optional Google Analytics', exact: true })).toBeInViewport()
 })
 
+test('links the problem report from the footer without opening a PDF or tracking the report', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 })
+  await page.goto('./edit-pdf/')
+  await page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'Report a problem', exact: true }).click()
+  await expect(page).toHaveURL(/\/report-problem\/$/)
+  await expect(page.getByRole('heading', { name: 'Report a problem', exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'What went wrong?' })).toBeVisible()
+  await expect(page.locator('input[type=file], script[src*="googletagmanager.com"]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+
+  const endpoint = await page.locator('form').getAttribute('action')
+  expect(endpoint).toMatch(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/)
+  await page.route(endpoint!, async route => {
+    expect(route.request().method()).toBe('POST')
+    const report = new URLSearchParams(route.request().postData() ?? '')
+    expect(report.get('message')).toBe('The PDF preview did not open.')
+    expect(report.get('email')).toBe('')
+    await route.fulfill({ contentType: 'text/html', body: '<h1>Report sent</h1>' })
+  })
+  await page.getByRole('textbox', { name: 'What went wrong?' }).fill('The PDF preview did not open.')
+  await page.getByRole('button', { name: 'Send report', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Report sent', exact: true })).toBeVisible()
+})
+
 test('opens the About page from the homepage and keeps its links working after reload', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('./')

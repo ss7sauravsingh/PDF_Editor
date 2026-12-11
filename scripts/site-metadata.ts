@@ -21,6 +21,9 @@ export function siteMetadata(headings: Record<string, string>) {
     transformIndexHtml: {
       order: 'pre',
       handler(html, context) {
+        if (context.path === '/report-problem/index.html') {
+          return html.replace('<!-- site-footer -->', renderToStaticMarkup(createElement(SiteFooter, { page: 'report' })))
+        }
         const page = pages.find(entry => context.path === `/${entry.file}`)
         if (!page) return html
         const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]

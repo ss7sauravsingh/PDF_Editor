@@ -623,6 +623,7 @@ export default function App() {
         <label className="checkbox"><input type="checkbox" checked={remember} disabled={!loadedSettings} onChange={e => void deviceToggle(e.target.checked)} /> Remember signatures and presets on this device</label>
         <p className="panel-copy">Device storage is optional. Documents and newly uploaded regular images stay in session memory.</p>
         <a href="../privacy/#analytics" className="panel-copy" target="_blank" rel="noopener noreferrer">Privacy choices</a>
+        <a href="../report-problem/" className="panel-copy" target="_blank" rel="noopener noreferrer">Report a problem</a>
       </div>
       <div className="button-line flex-wrap">
         <button className="secondary" disabled={!name} onClick={() => { closeDialog(); newDocument(resetWorkspace) }}>Clear current document</button>

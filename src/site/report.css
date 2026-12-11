@@ -1,0 +1,44 @@
+.report-page { min-height: 100svh; display: flex; flex-direction: column; }
+.report-main { flex: 1; max-width: 42rem; padding-block: clamp(26px, 7vw, 74px); }
+.report-back { display: inline-block; margin-bottom: 18px; color: var(--brand-accent); font-size: 14px; }
+.report-main h1 { margin-bottom: 12px; font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.12; letter-spacing: -.045em; }
+.report-main p { color: var(--brand-muted); line-height: 1.6; }
+.report-form {
+  display: grid;
+  gap: 10px;
+  margin-block: 24px 14px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid var(--brand-line);
+  border-radius: 16px;
+  background: #fff;
+}
+.report-form label { font-weight: 650; }
+.report-form label span { font-weight: 400; color: var(--brand-muted); }
+.report-form textarea, .report-form input {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid #b6c0ba;
+  border-radius: 8px;
+  background: #fffefa;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.report-form textarea { resize: vertical; }
+.report-form button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 17px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--brand-accent);
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+.report-form button:hover { background: var(--brand-accent-hover); }
+.report-form button:disabled { opacity: .6; cursor: default; }
+.report-main a:hover, .report-contact a { text-decoration: underline; text-underline-offset: 3px; }
+.report-contact a { color: var(--brand-accent); }
