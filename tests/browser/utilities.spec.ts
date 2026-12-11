@@ -145,25 +145,28 @@ test('converts local Word, Excel, PowerPoint and HTML files with their text inta
     ['powerpoint-to-pdf', 'pptx', 'PowerPoint conversion proof'],
     ['html-to-pdf', 'html', 'HTML conversion proof'],
   ] as const
+  const converterCopy = {
+    'word-to-pdf': { pick: 'Choose Word file', guide: 'Word to PDF guide', invalid: 'Choose a DOC, DOCX, ODT, or RTF document.' },
+    'excel-to-pdf': { pick: 'Choose spreadsheet', guide: 'Excel to PDF guide', invalid: 'Choose an XLS, XLSX, or ODS spreadsheet.' },
+    'powerpoint-to-pdf': { pick: 'Choose presentation', guide: 'PowerPoint to PDF guide', invalid: 'Choose a PPT, PPTX, or ODP presentation.' },
+  }
   for (const [route, extension, content] of samples) {
-    const guidedOffice = route === 'word-to-pdf' || route === 'excel-to-pdf'
-    const excel = route === 'excel-to-pdf'
-    const guideName = excel ? 'Excel to PDF guide' : 'Word to PDF guide'
-    await page.setViewportSize(guidedOffice ? { width: 320, height: 820 } : { width: 1440, height: 920 })
+    const copy = route === 'html-to-pdf' ? undefined : converterCopy[route]
+    await page.setViewportSize(copy ? { width: 320, height: 820 } : { width: 1440, height: 920 })
     await page.goto(`./${route}/`)
     const input = page.getByLabel('Choose a document file')
     const guide = page.locator('details.tool-guide')
-    if (guidedOffice) {
-      await expect(page.getByRole('button', { name: excel ? 'Choose spreadsheet' : 'Choose Word file' })).toBeEnabled()
-      await guide.getByText(guideName, { exact: true }).press('Enter')
+    if (copy) {
+      await expect(page.getByRole('button', { name: copy.pick })).toBeEnabled()
+      await guide.getByText(copy.guide, { exact: true }).press('Enter')
       await expect(guide.getByRole('listitem')).toHaveCount(3)
       await input.setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsupported extension') })
-      await expect(page.getByRole('alert')).toHaveText(excel ? 'Choose an XLS, XLSX, or ODS spreadsheet.' : 'Choose a DOC, DOCX, ODT, or RTF document.')
+      await expect(page.getByRole('alert')).toHaveText(copy.invalid)
     }
     await input.setInputFiles(`tests/fixtures/office/sample.${extension}`)
-    if (guidedOffice) {
+    if (copy) {
       await expect(guide).toHaveAttribute('open', '')
-      await guide.getByText(guideName, { exact: true }).click()
+      await guide.getByText(copy.guide, { exact: true }).click()
       await expect(page.getByRole('region', { name: 'Source file' })).toContainText(extension.toUpperCase())
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     }
@@ -173,7 +176,7 @@ test('converts local Word, Excel, PowerPoint and HTML files with their text inta
     const pdf = await readFile((await file.path())!)
     expect(file.suggestedFilename()).toBe('sample.pdf')
     expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(0)
-    if (guidedOffice) {
+    if (copy) {
       const result = page.getByRole('region', { name: 'Your PDF is ready' })
       await expect(result.getByText(/sample\.pdf/)).toBeVisible()
       await expect(page.getByRole('button', { name: 'Change file' })).toBeEnabled()
@@ -188,12 +191,13 @@ test('converts local Word, Excel, PowerPoint and HTML files with their text inta
   expect(requests).toEqual([])
 })
 
-test('explains the Word and Excel converters’ browser requirements before file selection', async ({ page }) => {
+test('explains the guided Office converters’ browser requirements before file selection', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await page.addInitScript(() => Object.defineProperty(WebAssembly, 'promising', { value: undefined }))
   for (const [route, button, guide] of [
     ['word-to-pdf', 'Choose Word file', 'Word to PDF guide'],
     ['excel-to-pdf', 'Choose spreadsheet', 'Excel to PDF guide'],
+    ['powerpoint-to-pdf', 'Choose presentation', 'PowerPoint to PDF guide'],
   ]) {
     await page.goto(`./${route}/`)
     await expect(page.getByRole('heading', { name: 'Use a compatible browser' })).toBeVisible()

@@ -21,6 +21,11 @@ const icons = {
   'protect-pdf': LockKeyhole, 'unlock-pdf': LockKeyholeOpen,
   'word-to-pdf': FileType2, 'excel-to-pdf': Sheet, 'powerpoint-to-pdf': Presentation, 'html-to-pdf': FileCode2,
 }
+const officeFileLabels = {
+  'word-to-pdf': { drop: 'Word document', choose: 'Word file', invalid: 'Choose a DOC, DOCX, ODT, or RTF document.' },
+  'excel-to-pdf': { drop: 'spreadsheet', choose: 'spreadsheet', invalid: 'Choose an XLS, XLSX, or ODS spreadsheet.' },
+  'powerpoint-to-pdf': { drop: 'presentation', choose: 'presentation', invalid: 'Choose a PPT, PPTX, or ODP presentation.' },
+}
 const compression = [
   { id: 'lossless', name: 'Preserve quality', detail: 'Compress the PDF structure and leave image quality intact.' },
   { id: 'balanced', name: 'Balanced', detail: 'Use moderate compression on eligible images.' },
@@ -67,18 +72,17 @@ function runPdfWorker(job: PdfJob, signal: AbortSignal) {
 function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
   const compress = utility === 'compress-pdf'
-  const word = utility === 'word-to-pdf'
-  const excel = utility === 'excel-to-pdf'
-  const guidedOffice = word || excel
-  const guideTool = compress || guidedOffice ? utility : undefined
-  const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
   const office = isOfficeTool(utility)
+  const guidedOffice = office && utility !== 'html-to-pdf'
+  const guideTool = compress || guidedOffice ? utility : undefined
+  const labels = guidedOffice ? officeFileLabels[utility] : undefined
+  const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
   const allowed = !office || officeBrowserSupported()
   const fileLimit = office ? 50 : 300
   const fileLabel = office ? 'file' : 'PDF'
-  const dropLabel = word ? 'Word document' : excel ? 'spreadsheet' : fileLabel
-  const chooseLabel = word ? 'Word file' : excel ? 'spreadsheet' : fileLabel
+  const dropLabel = labels?.drop ?? fileLabel
+  const chooseLabel = labels?.choose ?? fileLabel
   const [file, setFile] = useState<File>()
   const [result, setResult] = useState<Output>()
   const [quality, setQuality] = useState<PdfJob['quality']>('balanced')
@@ -109,7 +113,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
     if (files.length !== 1) { setError(`Choose one ${fileLabel} at a time.`); return }
     if (!files[0].size || files[0].size > fileLimit * 1_000_000) { setError(`Choose a nonempty ${fileLabel} up to ${fileLimit} MB.`); return }
     if (office && !tool.accept.split(',').some(ext => files[0].name.toLowerCase().endsWith(ext))) {
-      setError(word ? 'Choose a DOC, DOCX, ODT, or RTF document.' : excel ? 'Choose an XLS, XLSX, or ODS spreadsheet.' : 'Choose one of the formats listed below the file picker.')
+      setError(labels?.invalid ?? 'Choose one of the formats listed below the file picker.')
       return
     }
     setFile(files[0])

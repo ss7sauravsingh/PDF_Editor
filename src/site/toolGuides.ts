@@ -149,6 +149,26 @@ export const toolGuides = {
     ],
     related: ['compress-pdf', 'merge-pdf'],
   },
+  'powerpoint-to-pdf': {
+    title: 'PowerPoint to PDF',
+    intro: 'Turn your PowerPoint slides into a PDF you can share or print.',
+    summary: 'PowerPoint to PDF guide',
+    howTo: 'How to convert PowerPoint slides to PDF',
+    steps: [
+      'Select Choose presentation or drop a PPT, PPTX, or ODP file onto the page.',
+      'Check the file name and select Convert to PDF. Keep this tab open until the conversion finishes.',
+      'Your PDF downloads automatically. Review the slides and select Download again if you need another copy.',
+    ],
+    questions: [
+      { title: 'Which presentation files can I convert?', answer: 'Choose one PPT, PPTX, or ODP file up to 50 MB.' },
+      { title: 'Which slides are included?', answer: 'The PDF includes one page per visible slide in presentation order. To include a hidden slide, unhide it in your presentation app and save the deck before converting.' },
+      { title: 'What happens to speaker notes and animations?', answer: 'The PDF contains static slides. Speaker notes are left out, and animations, transitions, and embedded media won’t play in the PDF.' },
+      { title: 'Will the slides look the same?', answer: 'Review the downloaded PDF before sharing it. Text can shift if the converter needs to substitute a font.' },
+      { title: 'Will my presentation be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. Your presentation is processed on your device.' },
+      { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the presentation engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
+    ],
+    related: ['compress-pdf', 'reorder-pdf-pages'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',
