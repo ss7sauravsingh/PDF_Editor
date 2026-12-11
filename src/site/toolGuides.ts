@@ -129,6 +129,26 @@ export const toolGuides = {
     ],
     related: ['compress-pdf', 'edit-pdf'],
   },
+  'excel-to-pdf': {
+    title: 'Excel to PDF',
+    intro: 'Convert an Excel workbook or OpenDocument spreadsheet to a PDF you can share or print.',
+    summary: 'Excel to PDF guide',
+    howTo: 'How to convert an Excel spreadsheet to PDF',
+    steps: [
+      'Select Choose spreadsheet or drop an XLS, XLSX, or ODS file onto the page.',
+      'Check the file name and select Convert to PDF. Keep this tab open until the conversion finishes.',
+      'Your PDF downloads automatically. Check its pages and use Download again if you need another copy.',
+    ],
+    questions: [
+      { title: 'Which spreadsheet files can I convert?', answer: 'Choose one XLS, XLSX, or ODS file up to 50 MB.' },
+      { title: 'How do I keep wide sheets readable?', answer: 'In your spreadsheet app, try landscape orientation or fit the sheet to one page wide. Let long sheets continue across pages so the text stays readable. Save these settings before converting.' },
+      { title: 'Can I export just a range of cells?', answer: 'Set the worksheet’s print area and check the page breaks in print preview before saving. Review the PDF to confirm which sheets and cells were included.' },
+      { title: 'Can I edit formulas in the PDF?', answer: 'The PDF shows the values from your spreadsheet. Keep the spreadsheet for editing formulas or changing the data.' },
+      { title: 'Will my spreadsheet be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. Your spreadsheet is processed on your device.' },
+      { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the document engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
+    ],
+    related: ['compress-pdf', 'merge-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

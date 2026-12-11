@@ -68,13 +68,17 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
   const compress = utility === 'compress-pdf'
   const word = utility === 'word-to-pdf'
-  const guideTool = compress || word ? utility : undefined
+  const excel = utility === 'excel-to-pdf'
+  const guidedOffice = word || excel
+  const guideTool = compress || guidedOffice ? utility : undefined
   const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
   const office = isOfficeTool(utility)
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
   const allowed = !office || officeBrowserSupported()
   const fileLimit = office ? 50 : 300
   const fileLabel = office ? 'file' : 'PDF'
+  const dropLabel = word ? 'Word document' : excel ? 'spreadsheet' : fileLabel
+  const chooseLabel = word ? 'Word file' : excel ? 'spreadsheet' : fileLabel
   const [file, setFile] = useState<File>()
   const [result, setResult] = useState<Output>()
   const [quality, setQuality] = useState<PdfJob['quality']>('balanced')
@@ -96,8 +100,8 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
 
   useEffect(() => {
-    if ((compress || word) && result) resultHeading.current?.focus()
-  }, [compress, word, result])
+    if ((compress || guidedOffice) && result) resultHeading.current?.focus()
+  }, [compress, guidedOffice, result])
 
   function take(files: File[]) {
     if (operation.current || !files.length || !allowed) return
@@ -105,7 +109,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
     if (files.length !== 1) { setError(`Choose one ${fileLabel} at a time.`); return }
     if (!files[0].size || files[0].size > fileLimit * 1_000_000) { setError(`Choose a nonempty ${fileLabel} up to ${fileLimit} MB.`); return }
     if (office && !tool.accept.split(',').some(ext => files[0].name.toLowerCase().endsWith(ext))) {
-      setError(word ? 'Choose a DOC, DOCX, ODT, or RTF document.' : 'Choose one of the formats listed below the file picker.')
+      setError(word ? 'Choose a DOC, DOCX, ODT, or RTF document.' : excel ? 'Choose an XLS, XLSX, or ODS spreadsheet.' : 'Choose one of the formats listed below the file picker.')
       return
     }
     setFile(files[0])
@@ -194,17 +198,17 @@ function UtilityPage({ utility }: { utility: Utility }) {
       {error && !file && <p className="utility-error" role="alert">{error}</p>}
       {!file ? <section className={`pdf-tool-drop${guideTool ? ' pdf-tool-drop-compact' : ''}${dragging ? ' is-over' : ''}`} aria-labelledby="utility-drop-heading">
         <span className="pdf-tool-drop-icon"><Icon size={30} aria-hidden="true" /></span>
-        <h2 id="utility-drop-heading">{word ? allowed ? 'Drop a Word document here' : 'Use a compatible browser' : `Drop a ${fileLabel} here`}</h2>
-        {word && !allowed
-          ? <p className="word-browser-note">This browser can’t run Word to PDF. Try an up-to-date desktop version of Chrome or Edge.</p>
-          : <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {word ? 'Word file' : fileLabel}</button>}
-        <span>{allowed || word
+        <h2 id="utility-drop-heading">{guidedOffice && !allowed ? 'Use a compatible browser' : `Drop a ${dropLabel} here`}</h2>
+        {guidedOffice && !allowed
+          ? <p className="office-browser-note">This browser can’t run {tool.title}. Try an up-to-date desktop version of Chrome or Edge.</p>
+          : <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {chooseLabel}</button>}
+        <span>{allowed || guidedOffice
           ? office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`
           : 'Open this converter in an up-to-date Chrome or Edge browser.'}</span>
-      </section> : <div className={`utility-layout${compress ? ' compression-layout' : word ? ' word-layout' : ''}`}>
+      </section> : <div className={`utility-layout${compress ? ' compression-layout' : guidedOffice ? ' office-layout' : ''}`}>
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
-          <div><h2 title={file.name}>{file.name}</h2><p>{word && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
+          <div><h2 title={file.name}>{file.name}</h2><p>{guidedOffice && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
           <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change {fileLabel}</button>
         </section>
         {compress ? <>
@@ -227,9 +231,9 @@ function UtilityPage({ utility }: { utility: Utility }) {
               {busy && <p role="status">{progress}</p>}
             </form>
           </section>
-        </> : word ? <section className={`utility-card word-conversion${result ? ' word-result' : ''}`} aria-labelledby="word-conversion-heading">
-          <div className="word-conversion-copy">
-            <h2 id="word-conversion-heading" ref={resultHeading} tabIndex={-1}>
+        </> : guidedOffice ? <section className={`utility-card office-conversion${result ? ' office-result' : ''}`} aria-labelledby="office-conversion-heading">
+          <div className="office-conversion-copy">
+            <h2 id="office-conversion-heading" ref={resultHeading} tabIndex={-1}>
               {result && <CheckCircle2 size={19} aria-hidden="true" />}
               {result ? 'Your PDF is ready' : busy ? 'Converting to PDF' : 'Ready to convert'}
             </h2>
