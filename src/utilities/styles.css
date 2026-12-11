@@ -26,3 +26,50 @@
 .utility-output .utility-error { margin: 0; color: #8b342c; }
 @media (max-width: 760px) { .utility-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 380px) { .utility-card { padding: 10px; } .utility-file { gap: 7px; } .utility-file button { padding-inline: 8px; } }
+
+.compression-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.compression-layout .utility-file { background: var(--brand-stone); }
+.compression-settings, .compression-result { padding: clamp(13px, 2.25vw, 24px); }
+.compression-settings form, .compression-result { display: grid; gap: 14px; }
+.compression-settings .utility-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.compression-settings .utility-options legend {
+  margin-bottom: 12px;
+  color: var(--brand-ink);
+  font-size: 19px;
+  font-weight: 670;
+  letter-spacing: -.035em;
+}
+.compression-settings .utility-options label {
+  gap: 9px;
+  min-height: 64px;
+  border-radius: 11px;
+  padding: 11px;
+  cursor: pointer;
+}
+.compression-settings .utility-options input { flex: none; margin: 2px 0 0; }
+.compression-settings .utility-options :disabled { cursor: default; }
+.compression-settings .utility-options label:has(:focus-visible) { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+.compression-settings .utility-error { margin-bottom: 0; }
+.compression-actions { display: flex; align-items: center; gap: 12px; }
+.compression-actions .utility-text { min-height: 44px; padding-inline: 8px; }
+.compression-result { border-color: #b9cfc3; background: #f2f7f3; }
+.compression-result-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.compression-result-header h2 { scroll-margin-block: 78px 12px; }
+.compression-result-header strong { border-radius: 18px; background: var(--brand-tint); color: var(--brand-accent); padding: 5px 9px; font-size: 12px; }
+.compression-result .utility-error { margin: 0; }
+.compression-result p { overflow-wrap: anywhere; }
+.compression-result button { justify-self: start; }
+.compression-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 106px), 1fr)); gap: 8px; margin: 0; }
+.compression-sizes > div { min-width: 0; border: 1px solid var(--brand-line); border-radius: 10px; background: #fffefa; padding: 9px 12px; }
+.compression-sizes dt { color: var(--brand-muted); font-size: 12px; }
+.compression-sizes dd { margin: 4px 0 0; color: var(--brand-ink); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 660px) {
+  .compression-settings .utility-options { grid-template-columns: minmax(0, 1fr); }
+  .compression-settings .utility-options label { min-height: 52px; }
+  .compression-actions .pdf-tool-primary { flex: 1; }
+  .compression-result button { justify-self: stretch; }
+}
+@media (max-width: 380px) {
+  .compression-layout .utility-file h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+}

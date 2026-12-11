@@ -1,7 +1,8 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Download, FileCode2, FileImage, FileText, FileType2, LockKeyhole, LockKeyholeOpen, Minimize2, Presentation, Sheet, Upload } from 'lucide-react'
 import '@fontsource-variable/inter'
+import { download } from '../core/download'
 import { isOfficeTool, utilities, type Utility } from './catalog'
 import { convertOffice, officeBrowserSupported } from './office'
 import type { PdfJob } from './pdf-worker'
@@ -22,10 +23,29 @@ const icons = {
 }
 const compression = [
   { id: 'lossless', name: 'Preserve quality', detail: 'Compress the PDF structure and leave image quality intact.' },
-  { id: 'balanced', name: 'Balanced', detail: 'Optimize eligible images for a smaller file.' },
-  { id: 'small', name: 'Smaller file', detail: 'Use stronger compression on eligible images.' },
+  { id: 'balanced', name: 'Balanced', detail: 'Use moderate compression on eligible images.' },
+  { id: 'small', name: 'Smaller file', detail: 'Use stronger image compression to save more space.' },
 ] as const
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${(bytes / 1000).toFixed(1)} KB`
+
+function CompressionResult({ file, result, error, downloadAgain, headingRef }: {
+  file: File; result: Output; error: string; downloadAgain: () => void; headingRef: RefObject<HTMLHeadingElement | null>
+}) {
+  const reduction = Math.floor((1 - result.blob.size / file.size) * 100)
+  return <section className="utility-card compression-result" aria-labelledby="compression-result-heading">
+    <div className="compression-result-header">
+      <h2 id="compression-result-heading" ref={headingRef} tabIndex={-1}>{result.original ? 'No size reduction' : 'PDF compressed'}</h2>
+      {!result.original && <strong>{reduction ? `${reduction}% smaller` : 'Less than 1% smaller'}</strong>}
+    </div>
+    <dl className="compression-sizes">
+      <div><dt>Original size</dt><dd>{fileSize(file.size)}</dd></div>
+      {!result.original && <div><dt>Compressed size</dt><dd>{fileSize(result.blob.size)}</dd></div>}
+    </dl>
+    <p>{result.original ? 'Try another compression level or download the original.' : result.name}</p>
+    {error && <p className="utility-error" role="alert">{error}</p>}
+    <button type="button" className="pdf-tool-primary" onClick={downloadAgain}><Download size={18} aria-hidden="true" /> {result.original ? 'Download original' : 'Download again'}</button>
+  </section>
+}
 
 function runPdfWorker(job: PdfJob, signal: AbortSignal) {
   signal.throwIfAborted()
@@ -46,6 +66,7 @@ function runPdfWorker(job: PdfJob, signal: AbortSignal) {
 
 function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
+  const compress = utility === 'compress-pdf'
   const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
   const office = isOfficeTool(utility)
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
@@ -64,12 +85,17 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const [progress, setProgress] = useState('')
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const resultHeading = useRef<HTMLHeadingElement>(null)
   const dragDepth = useRef(0)
   const operation = useRef<AbortController | undefined>(undefined)
   const busy = Boolean(progress)
   const passwordBytes = new TextEncoder().encode(password).length
   const mismatch = protect && Boolean(confirmation) && password !== confirmation
   const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
+
+  useEffect(() => {
+    if (compress && result) resultHeading.current?.focus()
+  }, [compress, result])
 
   function take(files: File[]) {
     if (operation.current || !files.length || !allowed) return
@@ -95,9 +121,13 @@ function UtilityPage({ utility }: { utility: Utility }) {
     take(Array.from(event.dataTransfer.files))
   }
 
-  async function downloadResult(output: Output) {
-    const { download } = await import('../core/files')
+  function downloadResult(output: Output) {
     download(output.name, output.blob, output.blob.type)
+  }
+
+  function downloadAgain(output: Output) {
+    try { downloadResult(output) }
+    catch { setError('The download could not start.') }
   }
 
   async function processFile() {
@@ -122,18 +152,18 @@ function UtilityPage({ utility }: { utility: Utility }) {
           progress: (done, total) => setProgress(`Processing page ${done} of ${total}…`),
         })
       } else {
-        setProgress(utility === 'compress-pdf' ? 'Compressing PDF…' : 'Applying password settings…')
+        setProgress(compress ? 'Compressing PDF…' : 'Applying password settings…')
         const transformed = await runPdfWorker({ bytes, password, quality, action: utility }, start.signal)
         const base = file.name.replace(/\.pdf$/i, '') || 'document'
         const suffix = protect ? '-protected' : unlock ? '-unlocked' : '-compressed'
-        output = utility === 'compress-pdf' && transformed.length >= file.size
+        output = compress && transformed.length >= file.size
           ? { name: file.name, blob: new Blob([file], { type: 'application/pdf' }), original: true }
           : { name: `${base}${suffix}.pdf`, blob: new Blob([transformed], { type: 'application/pdf' }) }
       }
       start.signal.throwIfAborted()
       setResult(output)
       if (protect || unlock) { setPassword(''); setConfirmation(''); setShowPassword(false) }
-      if (!output.original) await downloadResult(output)
+      if (!output.original) downloadResult(output)
     } catch (error) {
       if (!start.signal.aborted) setError(error instanceof Error ? error.message : 'This file could not be processed.')
     } finally {
@@ -155,40 +185,52 @@ function UtilityPage({ utility }: { utility: Utility }) {
       if (!event.dataTransfer.types.includes('Files')) return
       event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
     }} onDrop={drop}>
-      <PdfToolIntro title={tool.title} description={utility === 'compress-pdf' ? toolGuides[utility].intro : tool.description} />
+      <PdfToolIntro title={tool.title} description={compress ? toolGuides[utility].intro : tool.description} />
       <input ref={input} type="file" accept={tool.accept} aria-label={office ? 'Choose a document file' : 'Choose a PDF file'} hidden onChange={event => {
         take(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ''
       }} />
       {error && !file && <p className="utility-error" role="alert">{error}</p>}
-      {!file ? <section className={`pdf-tool-drop${dragging ? ' is-over' : ''}`} aria-label={`Drop a ${fileLabel} here`}>
+      {!file ? <section className={`pdf-tool-drop${compress ? ' pdf-tool-drop-compact' : ''}${dragging ? ' is-over' : ''}`} aria-label={`Drop a ${fileLabel} here`}>
         <span className="pdf-tool-drop-icon"><Icon size={30} aria-hidden="true" /></span>
         <h2>Drop a {fileLabel} here</h2>
         <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {fileLabel}</button>
         <span>{allowed
           ? office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`
           : 'Open this converter in an up-to-date Chrome or Edge browser.'}</span>
-      </section> : <div className="utility-layout">
+      </section> : <div className={`utility-layout${compress ? ' compression-layout' : ''}`}>
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
           <div><h2 title={file.name}>{file.name}</h2><p>{fileSize(file.size)}</p></div>
           <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change {fileLabel}</button>
         </section>
-        <section className="utility-card utility-output" aria-labelledby="utility-heading">
-          <h2 id="utility-heading">{result ? result.original ? 'Original is already smaller' : 'Download ready' : protect || unlock ? 'Password settings' : utility === 'compress-pdf' ? 'Compression settings' : 'Export options'}</h2>
+        {compress ? <>
+          {result && <CompressionResult file={file} result={result} error={error} downloadAgain={() => downloadAgain(result)} headingRef={resultHeading} />}
+          <section className="utility-card compression-settings" aria-labelledby="compression-settings-heading">
+            <form onSubmit={event => { event.preventDefault(); void processFile() }}>
+              <fieldset disabled={busy} className="utility-options">
+                <legend id="compression-settings-heading">Compression level</legend>
+                {compression.map(option => <label key={option.id}>
+                  <input type="radio" name="compression" checked={quality === option.id} onChange={() => { setQuality(option.id); setError('') }} />
+                  <span>{option.name}<small>{option.detail}</small></span>
+                </label>)}
+              </fieldset>
+              {!result && error && <p className="utility-error" role="alert">{error}</p>}
+              <p>Compressing a PDF can invalidate an existing digital signature.</p>
+              <div className="compression-actions">
+                <button type="submit" className="pdf-tool-primary" disabled={busy}><Minimize2 size={17} aria-hidden="true" /> {tool.action}</button>
+                {busy && <button type="button" className="utility-text" onClick={() => operation.current?.abort()}>Cancel</button>}
+              </div>
+              {busy && <p role="status">{progress}</p>}
+            </form>
+          </section>
+        </> : <section className="utility-card utility-output" aria-labelledby="utility-heading">
+          <h2 id="utility-heading">{result ? 'Download ready' : protect || unlock ? 'Password settings' : 'Export options'}</h2>
           {error && <p className="utility-error" role="alert">{error}</p>}
           {result ? <>
             <p className="utility-name">{result.name}</p>
-            {utility === 'compress-pdf' && <p>{result.original ? 'This setting could not reduce the file further.' : `${fileSize(file.size)} → ${fileSize(result.blob.size)} · ${Math.round((1-result.blob.size/file.size)*100)}% smaller`}</p>}
-            <button type="button" className="pdf-tool-primary" onClick={() => void downloadResult(result).catch(() => setError('The download could not start.'))}><Download size={18} aria-hidden="true" /> {result.original ? 'Download original' : 'Download again'}</button>
+            <button type="button" className="pdf-tool-primary" onClick={() => downloadAgain(result)}><Download size={18} aria-hidden="true" /> Download again</button>
             <button type="button" className="utility-text" onClick={() => setResult(undefined)}>Change settings</button>
           </> : <form onSubmit={event => { event.preventDefault(); void processFile() }}>
-            {utility === 'compress-pdf' && <fieldset disabled={busy} className="utility-options">
-              <legend>Compression level</legend>
-              {compression.map(option => <label key={option.id}>
-                <input type="radio" name="compression" checked={quality === option.id} onChange={() => setQuality(option.id)} />
-                <span>{option.name}<small>{option.detail}</small></span>
-              </label>)}
-            </fieldset>}
             {converting && <label className="utility-field">Pages <input value={pages} placeholder="All pages" maxLength={12000} disabled={busy} onChange={event => setPages(event.target.value)} /><small>Use page numbers or ranges such as 1, 3–5.</small></label>}
             {utility === 'pdf-to-jpg' && <label className="utility-field">Resolution <select value={resolution} disabled={busy} onChange={event => setResolution(Number(event.target.value))}>
               <option value={96}>96 DPI</option><option value={144}>144 DPI</option><option value={216}>216 DPI</option>
@@ -208,9 +250,9 @@ function UtilityPage({ utility }: { utility: Utility }) {
             <button type="submit" className="pdf-tool-primary" disabled={busy || !valid}><Icon size={17} aria-hidden="true" /> {tool.action}</button>
             {busy && <><p role="status">{progress}</p><button type="button" className="utility-text" onClick={() => operation.current?.abort()}>Cancel</button></>}
           </form>}
-        </section>
+        </section>}
       </div>}
-      {!file && utility === 'compress-pdf' && <ToolGuide tool={utility} />}
+      {compress && <ToolGuide tool={utility} />}
     </main>
     <SiteFooter page="tool" />
   </>
