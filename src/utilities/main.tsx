@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Download, FileCode2, FileImage, FileText, FileType2, LockKeyhole, LockKeyholeOpen, Minimize2, Presentation, Sheet, Upload } from 'lucide-react'
+import { CheckCircle2, Download, FileCode2, FileImage, FileText, FileType2, LockKeyhole, LockKeyholeOpen, Minimize2, Presentation, Sheet, Upload } from 'lucide-react'
 import '@fontsource-variable/inter'
 import { download } from '../core/download'
 import { isOfficeTool, utilities, type Utility } from './catalog'
@@ -67,6 +67,8 @@ function runPdfWorker(job: PdfJob, signal: AbortSignal) {
 function UtilityPage({ utility }: { utility: Utility }) {
   const tool = utilities[utility], Icon = icons[utility]
   const compress = utility === 'compress-pdf'
+  const word = utility === 'word-to-pdf'
+  const guideTool = compress || word ? utility : undefined
   const converting = utility === 'pdf-to-jpg' || utility === 'pdf-to-text'
   const office = isOfficeTool(utility)
   const protect = utility === 'protect-pdf', unlock = utility === 'unlock-pdf'
@@ -94,8 +96,8 @@ function UtilityPage({ utility }: { utility: Utility }) {
   const valid = !protect || (passwordBytes > 0 && passwordBytes <= 127 && !password.includes('\0') && password === confirmation)
 
   useEffect(() => {
-    if (compress && result) resultHeading.current?.focus()
-  }, [compress, result])
+    if ((compress || word) && result) resultHeading.current?.focus()
+  }, [compress, word, result])
 
   function take(files: File[]) {
     if (operation.current || !files.length || !allowed) return
@@ -103,7 +105,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
     if (files.length !== 1) { setError(`Choose one ${fileLabel} at a time.`); return }
     if (!files[0].size || files[0].size > fileLimit * 1_000_000) { setError(`Choose a nonempty ${fileLabel} up to ${fileLimit} MB.`); return }
     if (office && !tool.accept.split(',').some(ext => files[0].name.toLowerCase().endsWith(ext))) {
-      setError('Choose one of the formats listed below the file picker.')
+      setError(word ? 'Choose a DOC, DOCX, ODT, or RTF document.' : 'Choose one of the formats listed below the file picker.')
       return
     }
     setFile(files[0])
@@ -185,22 +187,24 @@ function UtilityPage({ utility }: { utility: Utility }) {
       if (!event.dataTransfer.types.includes('Files')) return
       event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
     }} onDrop={drop}>
-      <PdfToolIntro title={tool.title} description={compress ? toolGuides[utility].intro : tool.description} />
+      <PdfToolIntro title={tool.title} description={guideTool ? toolGuides[guideTool].intro : tool.description} />
       <input ref={input} type="file" accept={tool.accept} aria-label={office ? 'Choose a document file' : 'Choose a PDF file'} hidden onChange={event => {
         take(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ''
       }} />
       {error && !file && <p className="utility-error" role="alert">{error}</p>}
-      {!file ? <section className={`pdf-tool-drop${compress ? ' pdf-tool-drop-compact' : ''}${dragging ? ' is-over' : ''}`} aria-label={`Drop a ${fileLabel} here`}>
+      {!file ? <section className={`pdf-tool-drop${guideTool ? ' pdf-tool-drop-compact' : ''}${dragging ? ' is-over' : ''}`} aria-labelledby="utility-drop-heading">
         <span className="pdf-tool-drop-icon"><Icon size={30} aria-hidden="true" /></span>
-        <h2>Drop a {fileLabel} here</h2>
-        <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {fileLabel}</button>
-        <span>{allowed
+        <h2 id="utility-drop-heading">{word ? allowed ? 'Drop a Word document here' : 'Use a compatible browser' : `Drop a ${fileLabel} here`}</h2>
+        {word && !allowed
+          ? <p className="word-browser-note">This browser can’t run Word to PDF. Try an up-to-date desktop version of Chrome or Edge.</p>
+          : <button className="pdf-tool-primary" type="button" disabled={!allowed} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose {word ? 'Word file' : fileLabel}</button>}
+        <span>{allowed || word
           ? office ? `${tool.accept.replaceAll('.', '').split(',').join(', ').toUpperCase()} · Up to ${fileLimit} MB` : `One PDF up to ${fileLimit} MB`
           : 'Open this converter in an up-to-date Chrome or Edge browser.'}</span>
-      </section> : <div className={`utility-layout${compress ? ' compression-layout' : ''}`}>
+      </section> : <div className={`utility-layout${compress ? ' compression-layout' : word ? ' word-layout' : ''}`}>
         <section className={`utility-card utility-file${dragging ? ' is-over' : ''}`} aria-label="Source file">
           <span className="utility-file-icon"><FileText size={25} aria-hidden="true" /></span>
-          <div><h2 title={file.name}>{file.name}</h2><p>{fileSize(file.size)}</p></div>
+          <div><h2 title={file.name}>{file.name}</h2><p>{word && `${file.name.split('.').at(-1)?.toUpperCase()} · `}{fileSize(file.size)}</p></div>
           <button className="pdf-tool-secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Change {fileLabel}</button>
         </section>
         {compress ? <>
@@ -223,7 +227,22 @@ function UtilityPage({ utility }: { utility: Utility }) {
               {busy && <p role="status">{progress}</p>}
             </form>
           </section>
-        </> : <section className="utility-card utility-output" aria-labelledby="utility-heading">
+        </> : word ? <section className={`utility-card word-conversion${result ? ' word-result' : ''}`} aria-labelledby="word-conversion-heading">
+          <div className="word-conversion-copy">
+            <h2 id="word-conversion-heading" ref={resultHeading} tabIndex={-1}>
+              {result && <CheckCircle2 size={19} aria-hidden="true" />}
+              {result ? 'Your PDF is ready' : busy ? 'Converting to PDF' : 'Ready to convert'}
+            </h2>
+            {result ? <p className="utility-name">{result.name} · {fileSize(result.blob.size)}</p>
+              : <p role="status">{busy ? progress : 'The first conversion downloads about 80 MB for the local conversion engine.'}</p>}
+          </div>
+          {result
+            ? <button type="button" className="pdf-tool-primary" onClick={() => downloadAgain(result)}><Download size={18} aria-hidden="true" /> Download again</button>
+            : busy
+              ? <button type="button" className="pdf-tool-secondary" onClick={() => operation.current?.abort()}>Cancel</button>
+              : <button type="button" className="pdf-tool-primary" onClick={() => void processFile()}><Icon size={17} aria-hidden="true" /> {tool.action}</button>}
+          {error && <p className="utility-error" role="alert">{error}</p>}
+        </section> : <section className="utility-card utility-output" aria-labelledby="utility-heading">
           <h2 id="utility-heading">{result ? 'Download ready' : protect || unlock ? 'Password settings' : 'Export options'}</h2>
           {error && <p className="utility-error" role="alert">{error}</p>}
           {result ? <>
@@ -252,7 +271,7 @@ function UtilityPage({ utility }: { utility: Utility }) {
           </form>}
         </section>}
       </div>}
-      {compress && <ToolGuide tool={utility} />}
+      {guideTool && <ToolGuide tool={guideTool} />}
     </main>
     <SiteFooter page="tool" />
   </>

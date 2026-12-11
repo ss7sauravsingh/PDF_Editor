@@ -110,6 +110,25 @@ export const toolGuides = {
     ],
     related: ['reorder-pdf-pages', 'compress-pdf'],
   },
+  'word-to-pdf': {
+    title: 'Word to PDF',
+    intro: 'Save a Word document as a PDF so it’s easy to share and print.',
+    summary: 'Word to PDF guide',
+    howTo: 'How to convert a Word document to PDF',
+    steps: [
+      'Select Choose Word file or drop a DOC, DOCX, ODT, or RTF document onto the page.',
+      'Check the file name, then select Convert to PDF. Keep this tab open until the conversion finishes.',
+      'Your PDF downloads automatically. Select Download again if you need another copy, or Change file to convert another document.',
+    ],
+    questions: [
+      { title: 'Which files can I convert?', answer: 'You can convert one DOC, DOCX, ODT, or RTF document at a time. The file can be up to 50 MB.' },
+      { title: 'Will my document be uploaded?', answer: 'Your browser downloads the conversion engine, which is about 80 MB on the first conversion. Your document is processed on your device.' },
+      { title: 'Will my PDF look like the Word document?', answer: 'The converter uses the document’s page settings. Fonts and page breaks can vary if the conversion engine has to substitute a font. Review the PDF before sharing it.' },
+      { title: 'Why is the file picker unavailable?', answer: 'The converter needs browser features for running the document engine locally. If your browser cannot run it, try an up-to-date desktop version of Chrome or Edge.' },
+      { title: 'Can I convert a password-protected document?', answer: 'Open the document with its password and save an unprotected copy before converting it.' },
+    ],
+    related: ['compress-pdf', 'edit-pdf'],
+  },
   'compress-pdf': {
     title: 'Compress PDF',
     intro: 'Reduce PDF file size in your browser while keeping searchable text. Choose how strongly to compress images.',

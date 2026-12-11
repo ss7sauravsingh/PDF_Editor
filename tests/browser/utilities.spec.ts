@@ -146,18 +146,51 @@ test('converts local Word, Excel, PowerPoint and HTML files with their text inta
     ['html-to-pdf', 'html', 'HTML conversion proof'],
   ] as const
   for (const [route, extension, content] of samples) {
+    await page.setViewportSize(route === 'word-to-pdf' ? { width: 320, height: 820 } : { width: 1440, height: 920 })
     await page.goto(`./${route}/`)
-    await page.getByLabel('Choose a document file').setInputFiles(`tests/fixtures/office/sample.${extension}`)
+    const input = page.getByLabel('Choose a document file')
+    const guide = page.locator('details.tool-guide')
+    if (route === 'word-to-pdf') {
+      await expect(page.getByRole('button', { name: 'Choose Word file' })).toBeEnabled()
+      await guide.getByText('Word to PDF guide', { exact: true }).press('Enter')
+      await expect(guide.getByRole('listitem')).toHaveCount(3)
+      await input.setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsupported extension') })
+      await expect(page.getByRole('alert')).toHaveText('Choose a DOC, DOCX, ODT, or RTF document.')
+    }
+    await input.setInputFiles(`tests/fixtures/office/sample.${extension}`)
+    if (route === 'word-to-pdf') {
+      await expect(guide).toHaveAttribute('open', '')
+      await guide.getByText('Word to PDF guide', { exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Source file' })).toContainText('DOCX')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    }
     const pending = page.waitForEvent('download', { timeout: 55_000 })
     await page.getByRole('button', { name: 'Convert to PDF', exact: true }).click()
     const file = await pending
     const pdf = await readFile((await file.path())!)
     expect(file.suggestedFilename()).toBe('sample.pdf')
     expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(0)
+    if (route === 'word-to-pdf') {
+      const result = page.getByRole('region', { name: 'Your PDF is ready' })
+      await expect(result.getByText(/sample\.pdf/)).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Change file' })).toBeEnabled()
+      const again = await download(page, 'Download again')
+      expect(await readFile((await again.path())!)).toEqual(pdf)
+    }
     await page.goto('./pdf-to-text/')
     await choose(page, pdf)
     const text = await download(page, 'Extract text')
     expect(await readFile((await text.path())!, 'utf8')).toContain(content)
   }
   expect(requests).toEqual([])
+})
+
+test('explains the Word converter’s browser requirements before file selection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  await page.addInitScript(() => Object.defineProperty(WebAssembly, 'promising', { value: undefined }))
+  await page.goto('./word-to-pdf/')
+  await expect(page.getByRole('heading', { name: 'Use a compatible browser' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose Word file' })).toHaveCount(0)
+  await page.getByText('Word to PDF guide', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Why is the file picker unavailable?', exact: true })).toBeVisible()
 })
