@@ -270,6 +270,14 @@ test('fills an interactive PDF, handles undo and redo, and preserves form data o
 
 test('merges a reordered file list locally and downloads the combined PDF', async ({ page }, info) => {
   await page.goto('./merge-pdf/')
+  await expect(page.getByRole('button', { name: 'Choose PDFs', exact: true })).toBeEnabled()
+  const guide = page.locator('details.tool-guide')
+  const guideToggle = guide.getByText('PDF merging guide', { exact: true })
+  await expect(guide).not.toHaveAttribute('open', '')
+  await guideToggle.focus()
+  await guideToggle.press('Enter')
+  await expect(guide.getByRole('listitem')).toHaveCount(3)
+  await expect(guide.getByRole('heading', { name: 'Are my files uploaded when I merge them?' })).toBeVisible()
   const outbound: string[] = []
   page.on('request', request => {
     if (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(request.url())
@@ -283,6 +291,9 @@ test('merges a reordered file list locally and downloads the combined PDF', asyn
   const order = page.getByRole('list', { name: 'Merge order' })
   const rows = order.getByRole('listitem')
   await expect(rows).toHaveCount(1)
+  await expect(guide).toHaveAttribute('open', '')
+  await guideToggle.click()
+  await expect(guide).not.toHaveAttribute('open', '')
   await expect(page.getByRole('button', { name: 'Merge and download' })).toBeDisabled()
   const dropped = await page.evaluateHandle(([firstBytes, discardBytes]) => {
     const data = new DataTransfer()
@@ -301,8 +312,9 @@ test('merges a reordered file list locally and downloads the combined PDF', asyn
   await expect(page.getByRole('navigation', { name: 'PDF editing tools' })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('merge-desktop.png') })
 
-  await page.setViewportSize({ width: 390, height: 820 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await page.setViewportSize({ width: 320, height: 820 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await expect(page.getByRole('button', { name: 'Move First.pdf up' })).toHaveCSS('width', '44px')
   await page.getByLabel('Output file name').fill('meeting-pack.pdf')
   await page.screenshot({ path: info.outputPath('merge-mobile.png'), fullPage: true })
   const download = page.waitForEvent('download')

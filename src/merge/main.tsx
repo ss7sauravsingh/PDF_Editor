@@ -155,7 +155,7 @@ function Merge() {
 
   return <>
     <SiteHeader page="tool" />
-    <main id="main" className="site-container pdf-tool-main" onDragEnter={event => {
+    <main id="main" className="site-container pdf-tool-main merge-page" onDragEnter={event => {
       if (!event.dataTransfer.types.includes('Files')) return
       event.preventDefault()
       dragDepth.current++
@@ -177,15 +177,15 @@ function Merge() {
       }} />
       {errors.length > 0 && <ul className="merge-errors" role="alert">{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>}
       <span className="pdf-tool-status" role="status">{progress || message}</span>
-      {!files.length ? <section className={`pdf-tool-drop${fileDrag ? ' is-over' : ''}`} aria-label="Drop PDFs here">
+      {!files.length ? <section className={`pdf-tool-drop merge-drop${fileDrag ? ' is-over' : ''}`} aria-labelledby="merge-drop-heading">
         <span className="pdf-tool-drop-icon"><FileStack size={31} strokeWidth={1.6} aria-hidden="true" /></span>
-        <h2>Drop PDFs here</h2>
+        <h2 id="merge-drop-heading">Drop PDFs here</h2>
         <button className="pdf-tool-primary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Upload size={18} aria-hidden="true" /> Choose PDFs</button>
-        <span>{progress || 'Add at least two PDF files'}</span>
+        <span>{progress || 'Two or more PDFs · Up to 300 MB total'}</span>
       </section> : <div className="merge-layout">
         <section className={`merge-queue${fileDrag ? ' is-over' : ''}`} aria-labelledby="merge-files">
           <div className="merge-queue-head">
-            <div><h2 id="merge-files">Files in order</h2><p>Drag files or use the arrows to reorder.</p></div>
+            <div><h2 id="merge-files">Files in order</h2><p>Drag or use the arrows to reorder.</p></div>
             <button className="pdf-tool-secondary" type="button" disabled={Boolean(progress)} onClick={() => input.current?.click()}><Plus size={17} aria-hidden="true" /> Add PDFs</button>
           </div>
           <ol className="merge-list" aria-label="Merge order">{files.map(({ source, pages }, index) => <li key={source.id} className={rowDrag === source.id ? 'is-target' : ''} draggable={!progress}
@@ -213,7 +213,7 @@ function Merge() {
           <button className="merge-clear" type="button" disabled={Boolean(progress)} onClick={reset}>Clear list</button>
         </section>
         <section className="merge-output" aria-labelledby="merge-output-heading">
-          <h2 id="merge-output-heading">{result ? 'Your PDF is ready' : 'Merged PDF'}</h2>
+          <h2 id="merge-output-heading">{result ? 'Your PDF is ready' : 'Output settings'}</h2>
           <p>{countLabel(files.length, 'file')} · {countLabel(totalPages, 'page')} · {fileSize(totalBytes)} input</p>
           {result ? <>
             <div className="merge-ready"><CheckCircle2 size={20} aria-hidden="true" /><span>{result.name}</span></div>
@@ -226,15 +226,15 @@ function Merge() {
             <label className="merge-name">Output file name<input value={filename} maxLength={180} disabled={Boolean(progress)} onChange={event => setFilename(event.target.value)} required /></label>
             {hasForms && <p className="merge-warning">Form fields keep their visible values and become read-only in the merged PDF.</p>}
             {signed && <label className="merge-warning merge-approve"><input type="checkbox" checked={approved} disabled={Boolean(progress)} onChange={event => setApproved(event.target.checked)} /> I have approval to combine these files. Existing certificate-based signatures will be invalidated or removed.</label>}
+            {files.length === 1 && <p>Add one more PDF to merge.</p>}
             <div className={`pdf-tool-dock${canMerge ? ' is-pinned' : ''}`}>
               <span>{countLabel(totalPages, 'page')}</span>
               <button className="pdf-tool-primary" type="submit" disabled={Boolean(progress) || !canMerge}><FileStack size={18} aria-hidden="true" /> {progress || 'Merge and download'}</button>
             </div>
-            {files.length === 1 && <p>Add one more PDF to merge.</p>}
           </form>}
         </section>
       </div>}
-      {!files.length && <ToolGuide tool="merge-pdf" />}
+      <ToolGuide tool="merge-pdf" />
     </main>
     <SiteFooter page="tool" />
   </>

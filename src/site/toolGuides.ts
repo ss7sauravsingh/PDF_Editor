@@ -2,6 +2,7 @@ export const toolGuides = {
   'edit-pdf': {
     title: 'Free Online PDF Editor',
     intro: 'Add text, sign, and fill PDF forms in your browser. Your files stay on your device.',
+    summary: 'Editing and signing guide',
     howTo: 'How to edit a PDF online',
     steps: [
       'Choose Open PDF or drop your file into the editor.',
@@ -19,15 +20,19 @@ export const toolGuides = {
   'merge-pdf': {
     title: 'Merge PDF',
     intro: 'Combine two or more PDFs into one file for free. Preview and arrange them before you download.',
+    summary: 'PDF merging guide',
     howTo: 'How to merge PDF files online',
     steps: [
-      'Choose two or more PDFs or drop them into the tool.',
-      'Use the previews to identify your files. Drag them or use the arrows to set the order.',
-      'Name the output and choose Merge and download.',
+      'Select Choose PDFs or drop two or more PDFs onto the page. Use Add PDFs to include more files.',
+      'Check the previews under Files in order. Drag a file or use the up and down arrows to move it. The file at the top comes first in the merged PDF.',
+      'Enter an Output file name or keep merged.pdf. Select Merge and download to save your combined PDF.',
     ],
     questions: [
-      { title: 'Can I keep the pages in a specific order?', answer: 'Yes. Each file keeps its own page order and is added to the combined PDF in the order you set. To combine only certain pages, extract those pages before you merge.' },
-      { title: 'Are my files uploaded when I merge them?', answer: 'Combining files happens in your browser. This is useful when putting private documents such as invoices and receipts into one PDF.' },
+      { title: 'Can I merge only certain pages?', answer: 'Use Split PDF to extract the pages you want first. Then add those PDFs to the merge list. Each file keeps its internal page order.' },
+      { title: 'Is there a file size limit?', answer: 'The source PDFs must be 300 MB or less in total. Large PDFs can take longer to merge on devices with less memory.' },
+      { title: 'Can I merge a password-protected PDF?', answer: 'If you have permission and know the password, use Unlock PDF to save an unlocked copy first. Add that copy to the merge list.' },
+      { title: 'What happens to form fields and digital signatures?', answer: 'Visible form values carry over as read-only content. Certificate-based signatures are invalidated or removed in the merged copy.' },
+      { title: 'Are my files uploaded when I merge them?', answer: 'Your browser opens, previews, and merges the PDFs on your device. You can use the tool for free without an account.' },
     ],
     related: ['split-pdf', 'compress-pdf'],
   },
