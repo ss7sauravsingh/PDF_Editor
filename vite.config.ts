@@ -5,6 +5,8 @@ import { utilities } from './src/utilities/catalog'
 import { toolGuides } from './src/site/toolGuides'
 import { siteMetadata } from './scripts/site-metadata'
 
+const { 'compress-pdf': compressPdf, ...otherUtilities } = utilities
+
 const pages = {
   '': 'Your PDFs stay on your device.',
   'edit-pdf': toolGuides['edit-pdf'].title,
@@ -14,8 +16,9 @@ const pages = {
   'split-pdf': toolGuides['split-pdf'].title,
   'remove-pdf-pages': toolGuides['remove-pdf-pages'].title,
   'reorder-pdf-pages': toolGuides['reorder-pdf-pages'].title,
+  'compress-pdf': compressPdf.title,
   'images-to-pdf': toolGuides['images-to-pdf'].title,
-  ...Object.fromEntries(Object.entries(utilities).map(([slug, tool]) => [slug, tool.title])),
+  ...Object.fromEntries(Object.entries(otherUtilities).map(([slug, tool]) => [slug, tool.title])),
 }
 
 const site = siteMetadata(pages)

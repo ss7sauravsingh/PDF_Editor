@@ -26,6 +26,9 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   await search.fill('JPEG')
   await expect(page.getByRole('link', { name: 'Images to PDF', exact: true })).toHaveAttribute('href', './images-to-pdf/')
   await page.getByRole('button', { name: 'Clear tool search' }).click()
+  const toolOrder = await page.locator('.tool-card-link').evaluateAll(links => links.map(link => link.getAttribute('aria-label')))
+  expect(toolOrder).toContain('Reorder Pages')
+  expect(toolOrder[toolOrder.indexOf('Reorder Pages') + 1]).toBe('Compress PDF')
 
   await page.setViewportSize({ width: 1440, height: 920 })
   await expect(page.getByAltText('PDF Ninjaa editor displaying a sample agreement')).toBeVisible()
@@ -107,8 +110,14 @@ test('opens the About page from the homepage and keeps its links working after r
   await expect(page.getByRole('link', { name: 'LinkedIn', exact: true })).toHaveAttribute('href', 'https://www.linkedin.com/in/ss7sauravsingh/')
   await expect(page.getByRole('link', { name: 'ss7sauravsingh@gmail.com', exact: true })).toHaveAttribute('href', 'mailto:ss7sauravsingh@gmail.com')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const profile = page.getByRole('region', { name: 'Saurav Singh', exact: true })
+  const footer = page.getByRole('contentinfo')
+  const mobileCard = (await profile.boundingBox())!
+  expect((await footer.boundingBox())!.y - mobileCard.y - mobileCard.height).toBeGreaterThanOrEqual(28)
   await page.screenshot({ path: info.outputPath('about-mobile.png'), fullPage: true })
   await page.setViewportSize({ width: 1440, height: 920 })
+  const desktopCard = (await profile.boundingBox())!
+  expect((await footer.boundingBox())!.y - desktopCard.y - desktopCard.height).toBeGreaterThanOrEqual(52)
   await page.screenshot({ path: info.outputPath('about-desktop.png'), fullPage: true })
   await page.getByRole('link', { name: 'Browse PDF tools' }).click()
   await expect(page).toHaveURL(/\/PDF_Editor\/#pdf-tools$/)
