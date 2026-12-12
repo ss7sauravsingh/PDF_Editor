@@ -13,7 +13,7 @@ import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
 import { photoBatchLimit, photoFileTypes } from './core/photoFiles'
 import { useEditor } from './core/store'
-import { getEditorLaunch } from './editorLaunch'
+import type { EditorLaunch } from './editorLaunch'
 import { SiteFooter } from './site/Chrome'
 import { ToolGuide } from './site/ToolGuide'
 import type { FormEdits } from './core/pdfForms'
@@ -40,17 +40,16 @@ function Toast({ event, dismiss }: { event: { text: string; error?: boolean }; d
   return <div ref={ref} popover="manual" role={event.error ? 'alert' : 'status'} className={`toast ${event.error ? 'error' : ''}`}>{event.error ? <CircleHelp size={18} /> : <Check size={18} />}<span>{event.text}</span><IconButton icon={X} label="Dismiss message" click={dismiss} /></div>
 }
 
-export default function App() {
+export default function App({ launch }: { launch?: EditorLaunch }) {
   const editor = useEditor()
   const { sheet, active, selected, tool } = editor
   const pages = sheet.pages, pageIndex = pages.findIndex(p => p.id === active), page = pages[pageIndex]
   const selection = page?.items.filter(i => selected.includes(i.id)) ?? []
   const dirty = sheet !== editor.checkpoint
   const [sources, setSources] = useState<Sources>(emptySources), [name, setName] = useState('')
-  const launch = getEditorLaunch(location.search, document.documentElement.dataset.tool)
   const utilityStart = !page && (launch === 'merge' || launch === 'extract' || launch === 'photos')
-  const [compact, setCompact] = useState(() => matchMedia(narrowLayout).matches)
-  const [left, setLeft] = useState(!compact), [right, setRight] = useState(!compact)
+  const [compact, setCompact] = useState(false)
+  const [left, setLeft] = useState(true), [right, setRight] = useState(true)
   const [zoom, setZoom] = useState<number | 'page' | 'width'>('page'), [continuous, setContinuous] = useState(true)
   const [workspaceSize, setWorkspaceSize] = useState({ w: 760, h: 650 })
   const [assets, setAssets] = useState<Asset[]>([]), [presets, setPresets] = useState<Preset[]>([])
@@ -106,11 +105,12 @@ export default function App() {
 
   useEffect(() => {
     const media = matchMedia(narrowLayout)
-    const change = (event: MediaQueryListEvent) => {
-      setCompact(event.matches)
-      setLeft(!event.matches)
-      setRight(!event.matches)
+    const change = () => {
+      setCompact(media.matches)
+      setLeft(!media.matches)
+      setRight(!media.matches)
     }
+    change()
     media.addEventListener('change', change)
     return () => media.removeEventListener('change', change)
   }, [])
@@ -575,7 +575,7 @@ export default function App() {
     else showToast('To merge several files, drop PDFs only.', true)
   }}>
     <Header name={name} dirty={dirty} canUndo={Boolean(editor.past.length)} canRedo={Boolean(editor.future.length)} open={openPicker} undo={editor.undo} redo={editor.redo} settings={() => setDialog('settings')} download={() => beginExport()} close={() => newDocument(resetWorkspace)} utilityStart={utilityStart} />
-    {!utilityStart && <Toolbar active={tool} compact={compact} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={() => { if (compact) closeWorkspacePanels(); showSearch() }} fill={openForm} useShape={selectShapeTool} />}
+    {!utilityStart && <Toolbar active={tool} hasDocument={Boolean(page)} hasForm={Boolean(activeSource?.hasForm)} choose={choose} find={() => { if (compact) closeWorkspacePanels(); showSearch() }} fill={openForm} useShape={selectShapeTool} />}
     <div className={`editor-layout ${page ? '' : 'empty-layout'} ${left ? '' : 'left-collapsed'} ${right ? '' : 'right-collapsed'}`}>
       {compact && page && <div className="editor-mobile-document">
         <button type="button" aria-label={left ? 'Collapse pages' : 'Expand pages'} aria-controls="editor-pages" aria-expanded={left} onClick={() => left ? setLeft(false) : showPages()}><LayoutList size={16} /> Pages</button>

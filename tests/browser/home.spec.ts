@@ -31,7 +31,7 @@ test('shows the tool directory on mobile and opens the existing editor entry poi
   expect(toolOrder[toolOrder.indexOf('Reorder Pages') + 1]).toBe('Compress PDF')
 
   await page.setViewportSize({ width: 1440, height: 920 })
-  await expect(page.getByAltText('PDF Ninjaa editor displaying a sample agreement')).toBeVisible()
+  await expect(page.locator('.hero-graphic')).toBeVisible()
   await page.screenshot({ path: info.outputPath('homepage-desktop.png'), fullPage: true })
   await page.getByRole('button', { name: 'Security', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Protect PDF' })).toBeVisible()

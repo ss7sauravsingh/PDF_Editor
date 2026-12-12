@@ -1,8 +1,9 @@
 .site-footer {
   flex: none;
-  border-top: 1px solid var(--line, var(--brand-line));
-  color: var(--ink, var(--brand-ink));
-  background: var(--surface, #f5f7f3);
+  border-top: 2px solid var(--line, var(--brand-line));
+  color: var(--brand-white);
+  background: var(--brand-ink);
+  --footer-muted: #d8d6cb;
 }
 
 .footer-inner {
@@ -10,7 +11,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px 32px;
-  width: min(1160px, calc(100% - 64px));
+  width: min(1240px, calc(100% - 64px));
   margin-inline: auto;
   padding-block: 24px;
 }
@@ -23,13 +24,13 @@
   min-height: 44px;
   color: inherit;
   font-size: 16px;
-  font-weight: 675;
-  letter-spacing: -.04em;
+  font-weight: 830;
+  letter-spacing: -.055em;
   text-decoration: none;
 }
 .footer-wordmark img { display: block; }
-.site-footer a:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
-.footer-brand small { display: block; color: var(--muted, var(--brand-muted)); font-size: 12px; }
+.site-footer a:focus-visible { outline: 2px solid var(--brand-highlight); outline-offset: 3px; }
+.footer-brand small { display: block; color: var(--footer-muted); font-size: 12px; }
 .site-footer:not(.site-footer-compact) .footer-brand small { padding-inline-start: 39px; }
 .footer-brand small a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
 .footer-brand small a:hover { text-decoration: underline; }
@@ -48,23 +49,24 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--muted, var(--brand-muted));
-  font-size: 13px;
+  color: var(--footer-muted);
+  font: 600 12px/1.25 var(--brand-mono);
   text-decoration: none;
   text-underline-offset: 4px;
 }
-.footer-links a:hover, .footer-links a[aria-current="page"] { color: var(--accent, var(--brand-accent)); text-decoration: underline; }
+.footer-links a:hover, .footer-links a[aria-current="page"] { color: var(--brand-white); text-decoration: underline; }
 .footer-about-short, .footer-report-icon { display: none; }
-.footer-links .footer-report { color: var(--accent, var(--brand-accent)); font-weight: 630; }
+.footer-links .footer-report { font-weight: 700; }
 .site-footer:not(.site-footer-compact) .footer-report {
-  border: 1px solid var(--brand-line);
-  border-radius: 22px;
+  border: 2px solid var(--brand-highlight);
   padding-inline: 13px;
-  background: #fffefa;
+  background: var(--brand-highlight);
+  color: var(--brand-ink);
 }
 .site-footer:not(.site-footer-compact) .footer-report:hover,
 .site-footer:not(.site-footer-compact) .footer-report[aria-current="page"] {
-  background: var(--brand-tint);
+  background: var(--brand-ink);
+  color: var(--brand-highlight);
   text-decoration: none;
 }
 
@@ -72,6 +74,13 @@
   width: auto;
   padding: 0 clamp(12px, 2vw, 22px) env(safe-area-inset-bottom, 0px);
 }
+.site-footer-compact {
+  color: var(--ink, var(--brand-ink));
+  background: var(--surface, var(--brand-paper));
+  --footer-muted: var(--muted, var(--brand-muted));
+}
+.site-footer-compact a:focus-visible { outline-color: var(--brand-focus); }
+.site-footer-compact .footer-links a:hover { color: var(--ink, var(--brand-ink)); }
 .site-footer-compact .footer-links { gap: 0 14px; }
 .site-footer-compact .footer-links a { font-size: 12px; }
 .site-footer-compact .footer-links button { min-width: 44px; min-height: 44px; }
@@ -86,12 +95,12 @@
   }
   .site-footer:not(.site-footer-compact) .footer-nav {
     min-width: 0;
-    border-top: 1px solid var(--brand-line);
+    border-top: 1px solid #7a796b;
     padding-top: 4px;
   }
   .site-footer:not(.site-footer-compact) .footer-links {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) minmax(0, 1.1fr);
     gap: 6px;
   }
   .site-footer:not(.site-footer-compact) .footer-links a { display: flex; width: 100%; }
@@ -103,8 +112,6 @@
   .site-footer:not(.site-footer-compact) .footer-report {
     justify-content: center;
     gap: 8px;
-    border-color: #cddbd3;
-    border-radius: 11px;
     text-align: center;
   }
   .footer-report-icon { flex: none; }

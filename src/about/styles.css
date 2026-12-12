@@ -3,12 +3,12 @@
   padding-block-end: clamp(28px, 4vw, 52px);
 }
 .about-intro {
-  border-bottom: 1px solid var(--brand-line);
+  border-bottom: var(--brand-border);
   padding-block: clamp(42px, 7vw, 82px) clamp(30px, 5vw, 49px);
 }
 .about-intro h1 {
   font-size: clamp(42px, 7vw, 70px);
-  font-weight: 690;
+  font-weight: 850;
   line-height: 1.05;
   letter-spacing: -.062em;
   text-wrap: balance;
@@ -28,18 +28,18 @@
   min-height: 43px;
   margin-top: 21px;
   padding-inline: 15px;
-  border-radius: 24px;
-  background: var(--brand-accent);
-  color: white;
-  font-size: 14px;
-  font-weight: 625;
+  border: var(--brand-border);
+  background: var(--brand-highlight);
+  color: var(--brand-ink);
+  box-shadow: var(--brand-shadow);
+  font: 700 13px var(--brand-mono);
 }
-.about-cta:hover { background: var(--brand-accent-hover); }
+.about-cta:hover { background: var(--brand-highlight-hover); }
 
 .about-benefits { padding-top: 30px; }
 .about-benefits h2, .profile-copy h2 {
   font-size: clamp(27px, 4vw, 37px);
-  font-weight: 680;
+  font-weight: 820;
   line-height: 1.12;
   letter-spacing: -.05em;
 }
@@ -53,9 +53,8 @@
 }
 .about-benefits li {
   padding: 18px;
-  border: 1px solid var(--brand-line);
-  border-radius: 14px;
-  background: #fff;
+  border: var(--brand-border);
+  background: var(--brand-white);
 }
 .benefit-icon {
   display: grid;
@@ -63,9 +62,8 @@
   width: 36px;
   height: 36px;
   margin-bottom: 12px;
-  border-radius: 9px;
-  background: var(--brand-tint);
-  color: var(--brand-accent);
+  background: var(--brand-ink);
+  color: var(--brand-white);
 }
 .about-benefits h3 { font-size: 16px; font-weight: 660; letter-spacing: -.025em; }
 .about-benefits p, .profile-copy > p:last-child {
@@ -82,8 +80,7 @@
   gap: 24px;
   margin-top: 35px;
   padding: clamp(19px, 3vw, 30px);
-  border: 1px solid var(--brand-line);
-  border-radius: 15px;
+  border: var(--brand-border);
   background: var(--brand-tint);
 }
 .profile-label {
@@ -102,15 +99,14 @@
   min-height: 44px;
   padding: 6px 11px;
   border: 1px solid var(--brand-line);
-  border-radius: 9px;
-  background: #fffefa;
+  background: var(--brand-white);
   color: var(--brand-accent-hover);
   font-size: 13px;
   font-weight: 570;
   overflow-wrap: anywhere;
 }
 .contact-links svg { flex: none; }
-.contact-links a:hover { background: var(--brand-tint); }
+.contact-links a:hover { background: var(--brand-highlight); }
 
 @media (max-width: 620px) {
   .about-page { width: calc(100% - 32px); }

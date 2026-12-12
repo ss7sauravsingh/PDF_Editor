@@ -12,7 +12,7 @@ export function SiteHeader({ page }: { page: SitePage }) {
       <header className="site-header">
         <div className="site-container header-inner">
           <a href={home} className="wordmark" aria-label="PDF Ninjaa home">
-            <img className="brand-mark" src={`${home}favicon.svg?v=3`} alt="" width={34} height={34} />
+            <img className="brand-mark" src={`${home}favicon.svg?v=4`} alt="" width={34} height={34} />
             PDF Ninjaa
           </a>
           <nav aria-label="Main navigation">
@@ -33,7 +33,7 @@ export function SiteFooter({ page, compact = false, action }: { page: SitePage; 
       <div className="footer-inner">
         <div className="footer-brand">
           {!compact && <a href={home} className="footer-wordmark">
-            <img src={`${home}favicon.svg?v=3`} alt="" width={30} height={30} loading="lazy" />
+            <img src={`${home}favicon.svg?v=4`} alt="" width={30} height={30} loading="lazy" />
             PDF Ninjaa
           </a>}
           <small>Designed by <a href={`${home}about/#about-saurav`}>Saurav Singh</a></small>

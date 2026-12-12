@@ -3,7 +3,7 @@
 :root {
   font-family: "Inter Variable", Inter, system-ui, sans-serif;
   color: var(--brand-ink);
-  background: #fffefa;
+  background: var(--brand-paper);
   font-synthesis: none;
 }
 
@@ -15,7 +15,7 @@ h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 4px; }
 
 .site-container {
-  width: min(1160px, calc(100% - 64px));
+  width: min(1240px, calc(100% - 64px));
   margin-inline: auto;
 }
 
@@ -27,8 +27,8 @@ h1, h2, h3, p { margin: 0; }
   padding: 12px;
   clip-path: inset(50%);
   transform: translateY(calc(-100% - 12px));
-  border-radius: 8px;
-  background: white;
+  border: var(--brand-border);
+  background: var(--brand-highlight);
 }
 .skip-link:focus { clip-path: none; transform: none; }
 
@@ -37,25 +37,25 @@ h1, h2, h3, p { margin: 0; }
   top: 0;
   z-index: 4;
   flex: none;
-  border-bottom: 1px solid var(--brand-line);
-  background: #fffefaf2;
-  backdrop-filter: blur(14px);
+  border-bottom: var(--brand-border);
+  background: var(--brand-paper);
 }
 .header-inner, .site-header nav, .wordmark, .header-editor { display: flex; align-items: center; }
-.header-inner { min-height: 68px; justify-content: space-between; gap: 16px; }
-.wordmark { width: fit-content; gap: 9px; font-size: 20px; letter-spacing: -.05em; font-weight: 675; white-space: nowrap; }
+.header-inner { min-height: 70px; justify-content: space-between; gap: 16px; }
+.wordmark { width: fit-content; gap: 10px; font-size: 22px; letter-spacing: -.045em; font-weight: 850; white-space: nowrap; }
 .brand-mark { display: block; flex: none; }
-.site-header nav { gap: 24px; font-size: 13px; font-weight: 550; white-space: nowrap; }
+.site-header nav { gap: 24px; font: 700 13px var(--brand-mono); white-space: nowrap; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
-.site-header nav a:hover, .site-header nav [aria-current="page"] { color: var(--brand-accent); }
+.site-header nav a:hover, .site-header nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
 .header-editor {
   min-height: 39px;
   gap: 7px;
   padding: 0 13px;
-  border: 1px solid var(--brand-line);
-  border-radius: 22px;
+  border: var(--brand-border);
+  background: var(--brand-highlight);
+  box-shadow: 2px 2px 0 var(--brand-line);
 }
-.header-editor:hover { background: var(--brand-tint); border-color: transparent; }
+.site-header nav .header-editor:hover { background: var(--brand-highlight-hover); text-decoration: none; }
 .header-editor-short { display: none; }
 
 .privacy-page { display: flex; min-height: 100svh; flex-direction: column; }

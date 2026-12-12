@@ -1,20 +1,39 @@
 .tool-guide {
   width: 100%;
   margin-top: 28px;
-  padding: clamp(16px, 3vw, 26px);
-  border: 1px solid var(--line, var(--brand-line));
-  border-radius: 16px;
-  background: var(--surface, #fff);
+  padding-inline: clamp(14px, 2.8vw, 25px);
+  border: 2px solid var(--line, var(--brand-line));
+  background: var(--surface, var(--brand-white));
   color: var(--ink, var(--brand-ink));
   text-align: start;
   line-height: 1.55;
 }
 
-.tool-guide h2 { font-size: clamp(19px, 3vw, 24px); line-height: 1.25; }
-.tool-guide h3, .tool-guide summary { font-size: 14px; font-weight: 650; }
-.tool-guide summary { cursor: pointer; }
+.tool-guide h2 { font-size: clamp(20px, 3vw, 26px); line-height: 1.2; font-weight: 820; letter-spacing: -.045em; }
+.tool-guide h3 { font-size: 15px; font-weight: 750; }
+.tool-guide summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+  font: 700 13px/1.35 var(--brand-mono);
+  list-style: none;
+  cursor: pointer;
+}
+.tool-guide summary::-webkit-details-marker { display: none; }
+.tool-guide summary::after {
+  content: "";
+  flex: 0 0 13px;
+  height: 13px;
+  background: linear-gradient(currentColor, currentColor) center / 13px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 13px no-repeat;
+}
+.tool-guide[open] summary::after { background-size: 13px 2px, 0 0; }
 .tool-guide summary:focus-visible, .tool-guide a:focus-visible { outline-offset: 3px; }
-.tool-guide[open] summary { margin-bottom: 16px; }
+.tool-guide[open] { padding-bottom: clamp(14px, 2.8vw, 25px); }
+.tool-guide[open] summary { margin-bottom: 16px; border-bottom: 1px solid var(--line, var(--brand-line)); }
 .tool-guide ol { margin-block: 12px 18px; padding-inline-start: 22px; }
 .tool-guide li, .tool-guide p { color: var(--muted, var(--brand-muted)); font-size: 14px; }
 .tool-guide li + li { margin-top: 5px; }
@@ -22,7 +41,5 @@
 .tool-guide-answer p { margin: 3px 0 0; }
 .tool-guide nav { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-top: 14px; }
 .tool-guide a { display: inline-flex; min-height: 40px; align-items: center; color: var(--accent, var(--brand-accent)); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
-.welcome .tool-guide { margin-top: 13px; padding-block: 11px; }
-.modal .tool-guide { margin-top: 0; padding-block-start: 0; }
-.modal .tool-guide:not([open]) { padding-block-end: 0; }
-.modal .tool-guide summary { padding-block: 11px; line-height: 22px; }
+.welcome .tool-guide { margin-top: 14px; }
+.modal .tool-guide { margin-top: 0; }

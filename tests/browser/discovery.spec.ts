@@ -68,7 +68,7 @@ test('the sitemap lists the canonical public pages and the directory links work 
     const html = await response.text()
     expect(html).toContain(`<link rel="canonical" href="${url}"`)
     expect(html).toContain(`<meta property="og:url" content="${url}"`)
-    expect(html).toContain('<h1>')
+    expect(html).toMatch(/<h1[\s>]/)
     if (toolPaths.includes(path)) {
       const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
       const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]
@@ -76,7 +76,7 @@ test('the sitemap lists the canonical public pages and the directory links work 
       expect(description).toBeTruthy()
       titles.add(title!)
       descriptions.add(description!)
-      for (const [, href] of html.matchAll(/<a href="([^"]+)"/g)) {
+      for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)) {
         const target = new URL(href, url)
         if (target.origin === new URL(url).origin && target.pathname !== path) linkedFromTools.add(target.pathname)
       }
@@ -90,12 +90,14 @@ test('the sitemap lists the canonical public pages and the directory links work 
   try {
     const page = await context.newPage()
     await page.goto('./')
+    await expect(page.locator('.privacy-hero')).toBeVisible()
+    await expect(page.locator('#pdf-tools .tool-card-link')).toHaveCount(Object.keys(toolGuides).length)
     await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content', /.+/)
     const footer = page.getByRole('navigation', { name: 'Footer navigation' })
     await expect(footer.getByRole('link', { name: 'Report a problem', exact: true })).toHaveAttribute('href', './report-problem/')
     await expect(page.getByRole('link', { name: 'Merge PDF', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Compress PDF', exact: true })).toBeVisible()
-    const directoryOrder = await page.locator('main ul a').allTextContents()
+    const directoryOrder = await page.locator('.tool-card h3').allTextContents()
     expect(directoryOrder).toContain('Reorder Pages')
     expect(directoryOrder[directoryOrder.indexOf('Reorder Pages') + 1]).toBe('Compress PDF')
     await page.getByRole('link', { name: 'Images to PDF', exact: true }).click()
@@ -110,8 +112,9 @@ test('the sitemap lists the canonical public pages and the directory links work 
     await page.getByText('Reordering pages guide', { exact: true }).click()
     await expect(page.getByRole('heading', { name: 'How to reorder pages in a PDF', exact: true })).toBeVisible()
     await page.goto('./')
-    await page.getByRole('link', { name: 'Free Online PDF Editor', exact: true }).click()
+    await page.getByRole('link', { name: 'Edit PDF', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Free Online PDF Editor', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Open PDF', exact: true }).filter({ visible: true }).last()).toBeVisible()
     await page.getByText('Editing and signing guide', { exact: true }).click()
     await expect(page.getByRole('heading', { name: 'How to sign a PDF online', exact: true })).toBeVisible()
     await page.goto('./merge-pdf/')

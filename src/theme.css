@@ -1,10 +1,17 @@
 :root {
-  --brand-ink: #1b2421;
-  --brand-muted: #545f59;
-  --brand-line: #e0e5df;
-  --brand-accent: #17654f;
-  --brand-accent-hover: #105341;
-  --brand-tint: #e7f0eb;
-  --brand-stone: #f4f5f1;
-  --brand-focus: #267f68;
+  --brand-ink: #181813;
+  --brand-muted: #535249;
+  --brand-line: #282820;
+  --brand-accent: #242419;
+  --brand-accent-hover: #414132;
+  --brand-highlight: #eef840;
+  --brand-highlight-hover: #dce92d;
+  --brand-tint: #f6f7c4;
+  --brand-stone: #eeece2;
+  --brand-paper: #f8f6ed;
+  --brand-white: #fffefa;
+  --brand-focus: #254fda;
+  --brand-border: 2px solid var(--brand-line);
+  --brand-shadow: 4px 4px 0 var(--brand-line);
+  --brand-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }

@@ -42,6 +42,7 @@ export default defineConfig({
       output: {
         onlyExplicitManualChunks: true,
         manualChunks(id) {
+          if (id.includes('/node_modules/lucide-react/')) return 'icons'
           if (id.includes('/node_modules/pdfjs-dist/')) return 'pdf-renderer'
           if (/\/node_modules\/(?:pdf-lib|@pdf-lib\/(?:standard-fonts|upng)|pako)\//.test(id)) return 'pdf-writer'
         },

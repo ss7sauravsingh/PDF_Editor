@@ -674,15 +674,22 @@ test('keeps the document and page controls usable on a narrow screen', async ({ 
 
 test('edits a 20-page PDF and reopens a local project without sending document data', async ({ page }, info) => {
   const outbound: string[] = []
-  page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(request.url()) })
+  const pdfEngines = new Set<string>()
+  page.on('request', request => {
+    if (!request.url().startsWith('http://127.0.0.1:4193/') || request.method() !== 'GET') outbound.push(request.url())
+    const engine = new URL(request.url()).pathname.match(/\/assets\/pdf-(renderer|writer)-/)?.[1]
+    if (engine) pdfEngines.add(engine)
+  })
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
   await page.goto('./edit-pdf/')
   await expect(page).toHaveTitle('Free Online PDF Editor – Edit & Sign PDFs | PDF Ninjaa')
   await expect(page.getByRole('heading', { name: 'PDF Editor' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('welcome.png') })
+  expect([...pdfEngines]).toEqual([])
   await upload(page, 20)
   await expect(page.locator('.page-wrap')).toHaveCount(20)
+  expect([...pdfEngines].sort()).toEqual(['renderer', 'writer'])
   const firstPage = currentPage(page).locator('.page-frame')
   const firstHeight = (await firstPage.boundingBox())!.height
   await firstPage.hover()

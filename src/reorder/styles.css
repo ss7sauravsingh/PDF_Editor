@@ -37,7 +37,6 @@
   height: 44px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
   background: transparent;
   color: var(--brand-accent);
   cursor: grab;
@@ -54,7 +53,6 @@
   position: fixed;
   z-index: 6;
   pointer-events: none;
-  border-radius: 8px;
   padding: 6px 9px;
   background: var(--brand-accent);
   color: white;

@@ -1,12 +1,9 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { Plugin } from 'vite'
+import { createServer, type Plugin, type ViteDevServer } from 'vite'
 import { SiteFooter } from '../src/site/Chrome'
-import { ToolGuide } from '../src/site/ToolGuide'
-import { toolGuides, type GuideTool } from '../src/site/toolGuides'
 
 const origin = 'https://pdfninjaa.com'
-const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
 export function siteMetadata(headings: Record<string, string>) {
   const pages = Object.entries(headings).map(([slug, heading]) => {
@@ -15,12 +12,14 @@ export function siteMetadata(headings: Record<string, string>) {
   })
   const inputs = Object.fromEntries(pages.map(page => [page.slug || 'home', page.file]))
 
+  let server: Promise<ViteDevServer> | undefined
+
   const plugin: Plugin = {
     name: 'site-metadata',
     apply: 'build',
     transformIndexHtml: {
       order: 'pre',
-      handler(html, context) {
+      async handler(html, context) {
         if (context.path === '/report-problem/index.html') {
           return html.replace('<!-- site-footer -->', renderToStaticMarkup(createElement(SiteFooter, { page: 'report' })))
         }
@@ -46,27 +45,26 @@ export function siteMetadata(headings: Record<string, string>) {
     ${schema ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...schema, url: page.url })}</script>` : ''}
     ${!page.slug || page.slug === 'privacy' ? '<script type="module" src="/src/site/analytics.ts"></script>' : ''}`
 
-        const directory = page.slug ? '<p><a href="../#pdf-tools">All PDF tools</a></p>' : `
-          <h2 id="pdf-tools">PDF tools</h2>
-          <ul>${pages.filter(entry => entry.slug).map(entry => `<li><a href="./${entry.slug}/">${escapeHtml(entry.heading)}</a></li>`).join('')}</ul>`
-        const guide = Object.hasOwn(toolGuides, page.slug)
-          ? renderToStaticMarkup(createElement(ToolGuide, { tool: page.slug as GuideTool }))
-          : ''
-        const footer = renderToStaticMarkup(createElement(SiteFooter, {
-          page: !page.slug ? 'home' : page.slug === 'about' || page.slug === 'privacy' ? page.slug : 'tool',
-          compact: page.slug === 'edit-pdf',
-        }))
-        const shell = `<main style="max-width:72rem;margin:3rem auto;padding:0 1rem">
-          <h1>${escapeHtml(page.heading)}</h1><p>${description}</p>
-          ${guide}
-          ${directory}
-          <noscript><p>Enable JavaScript to use the browser-based PDF tools.</p></noscript>
-        </main>`
-        return html
-          .replace('  </head>', `${meta}\n  </head>`)
-          .replace('<div id="root"></div>', `<div id="root">${shell}${footer}</div>`)
-          .replace('<!-- site-footer -->', footer)
+        const document = html.replace('  </head>', `${meta}\n  </head>`)
+        if (page.slug === 'privacy') {
+          const footer = renderToStaticMarkup(createElement(SiteFooter, { page: 'privacy' }))
+          return document.replace('<!-- site-footer -->', footer)
+        }
+        // Resolve browser asset imports with Vite while rendering the initial view in Node.
+        server ??= createServer({
+          configFile: false,
+          appType: 'custom',
+          optimizeDeps: { noDiscovery: true },
+          server: { middlewareMode: true, ws: false, watch: null },
+        })
+        const { renderPage } = await (await server).ssrLoadModule('/scripts/render-page.ts') as typeof import('./render-page')
+        const view = renderPage(page.slug)
+        return document.replace('<div id="root"></div>', () =>
+          `<div id="root" data-prerendered>${view}</div><noscript><p>Enable JavaScript to use the browser-based PDF tools.</p></noscript>`)
       },
+    },
+    async closeBundle() {
+      if (server) await (await server).close()
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n` })
