@@ -49,8 +49,7 @@ export function SiteFooter({ page, compact = false, action }: { page: SitePage; 
                 width={250}
                 height={54}
                 loading="lazy"
-                referrerPolicy="no-referrer"
-                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1361435&theme=dark&t=1797266709672"
+                src={`${home}product-hunt-badge.svg`}
               />
             </a>
           )}
