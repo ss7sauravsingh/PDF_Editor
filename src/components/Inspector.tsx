@@ -5,7 +5,7 @@ import { EmptyProperties, IconButton } from './Chrome'
 import { ShapeColors } from './Shapes'
 
 export const field = (name: string, control: ReactNode) => <label className="field"><span>{name}</span>{control}</label>
-export function NumberField({ name, value, min, max, step = 1, change }: { name: string; value: number; min: number; max: number; step?: number; change: (v: number) => void }) {
+export function NumberField({ name, value, min, max, step = 1, change }: { name: string; value: number; min: number; max: number; step?: number | 'any'; change: (v: number) => void }) {
   return field(name, <input type="number" key={`${name}-${value}`} defaultValue={Number(value.toFixed(2))} min={min} max={max} step={step} onBlur={e => { const updated = e.currentTarget.valueAsNumber; if (Number.isFinite(updated) && updated !== Number(value.toFixed(2))) change(Math.max(min, Math.min(max, updated))) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />)
 }
 

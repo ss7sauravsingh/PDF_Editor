@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
 
-async function fixture(count: number) {
+async function fixture(count: number, titleSize = 20) {
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
   for (let n = 0; n < count; n++) {
     const page = doc.addPage(n === 1 ? [680, 440] : [600, 800])
     if (n === 1) { page.setCropBox(30, 20, 600, 400); page.setRotation(degrees(90)) }
-    page.drawText('Contract review', { x: 65, y: 325, font, size: 20 })
+    page.drawText('Contract review', { x: 65, y: 325, font, size: titleSize })
     page.drawText(`CONFIDENTIAL-REFERENCE-${n + 1}`, { x: 65, y: 275, font, size: 14 })
   }
   if (count > 2) await doc.attach(new Uint8Array([83, 69, 67, 82, 69, 84]), 'internal-note.txt')
@@ -84,6 +84,27 @@ test('edits existing text by tapping a rotated page on mobile', async ({ browser
   } finally {
     await context.close()
   }
+})
+
+test('saves and re-edits PDF text with a fractional font size', async ({ page }) => {
+  await page.goto('./edit-pdf/')
+  await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Fractional font.pdf', mimeType: 'application/pdf', buffer: await fixture(1, 12.5) })
+  await currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit PDF text' })
+  const replacement = dialog.getByRole('textbox', { name: 'Replacement text' })
+  const save = dialog.getByRole('button', { name: 'Save text', exact: true })
+  await expect(dialog.locator('details')).not.toHaveAttribute('open', '')
+  await replacement.fill('Increasing response rates by 50%')
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+
+  await currentPage(page).getByRole('button', { name: 'Edit replacement: Increasing response rates by 50%', exact: true }).click()
+  await dialog.getByText('Formatting and replacement mode').click()
+  await dialog.getByRole('spinbutton', { name: 'Font size (pt)' }).fill('9.25')
+  await replacement.fill('Response up 50%')
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(currentPage(page).getByRole('button', { name: 'Edit replacement: Response up 50%', exact: true })).toBeVisible()
 })
 
 test('opens the existing editor from the old signing link and exports a signed PDF locally', async ({ page }, info) => {
@@ -763,7 +784,7 @@ test('edits a 20-page PDF and reopens a local project without sending document d
   await clickPage(page)
   await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Authorized Person')
   await page.getByRole('button', { name: 'Save text' }).click()
-  await expect(page.getByRole('button', { name: 'Edit text' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit text', exact: true })).toBeVisible()
   await page.getByLabel('Rotation (°)').fill('15')
   await page.getByLabel('Rotation (°)').press('Enter')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
