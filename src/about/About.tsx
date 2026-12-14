@@ -17,7 +17,7 @@ export default function About() {
       <main id="main" className="site-container about-page">
         <section className="about-intro" aria-labelledby="about-heading">
           <h1 id="about-heading">About PDF Ninjaa</h1>
-          <p>PDF Ninjaa makes everyday PDF work easier. Open a file, make your changes, and download the result directly from your browser.</p>
+          <p>PDF Ninjaa is a free, browser-based PDF toolkit at pdfninjaa.com, created by Saurav Singh. Edit existing PDF text, copy a signature across pages, or merge files directly on your device.</p>
           <a className="about-cta" href="../#pdf-tools">Browse PDF tools <ArrowRight size={16} aria-hidden="true" /></a>
         </section>
 
