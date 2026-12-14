@@ -10,8 +10,9 @@ const resource = (dir: string) => new URL(`../pdf-resources/${dir}/`, document.b
 
 export type Source = { id: string; name: string; bytes: Uint8Array; doc: PDFDocumentProxy; signed: boolean; hasForm: boolean }
 export type Sources = Record<string, Source>
-export type TextHit = { text: string; x: number; y: number; w: number; h: number; size: number; font: string }
+export type TextHit = { text: string; x: number; y: number; w: number; h: number; size: number; font: string; angle: number; baseline: number }
 export const pdfByteLimit = 300_000_000
+const pageText = new WeakMap<PDFPageProxy, Promise<TextHit[]>>()
 
 export async function openPdf(bytes: Uint8Array, name: string, id: string = uid()) {
   if (bytes.length > pdfByteLimit) throw new Error('This PDF exceeds the 300 MB browser limit.')
@@ -68,16 +69,32 @@ export function getProxy(page: Page, sources: Sources) {
   return page.source ? sources[page.source]?.doc.getPage(page.index + 1) : undefined
 }
 
-export async function textHits(proxy?: PDFPageProxy): Promise<TextHit[]> {
-  if (!proxy) return []
+export function textHits(proxy?: PDFPageProxy): Promise<TextHit[]> {
+  if (!proxy) return Promise.resolve([])
+  let pending = pageText.get(proxy)
+  if (!pending) {
+    pending = extractTextHits(proxy).catch(error => { pageText.delete(proxy); throw error })
+    pageText.set(proxy, pending)
+  }
+  return pending
+}
+
+async function extractTextHits(proxy: PDFPageProxy): Promise<TextHit[]> {
   const [{ Util }, { items, styles }] = await Promise.all([import('./pdfRenderer'), proxy.getTextContent()])
   const viewport = proxy.getViewport({ scale: 1, rotation: 0 })
   return items.flatMap(item => {
     if (!('str' in item) || !item.str.trim()) return []
     const tx = Util.transform(viewport.transform, item.transform)
     const size = Math.hypot(tx[2], tx[3])
-    const ascent = (styles[item.fontName]?.ascent ?? .83) * size
-    return [{ text: item.str, x: tx[4], y: tx[5] - ascent, w: Math.max(4, item.width * proxy.userUnit), h: Math.max(size, 4), size, font: styles[item.fontName]?.fontFamily ?? 'sans-serif' }]
+    const style = styles[item.fontName]
+    const baseline = (style?.ascent || .83) * size
+    const radians = Math.atan2(tx[1], tx[0]) + (style?.vertical ? Math.PI / 2 : 0)
+    const advance = (style?.vertical ? item.height : item.width) * proxy.userUnit
+    return [{
+      text: item.str, x: tx[4] + Math.sin(radians) * baseline, y: tx[5] - Math.cos(radians) * baseline,
+      w: Math.max(4, advance), h: Math.max(size, baseline - (style?.descent ?? -.2) * size, 4),
+      size, font: style?.fontFamily ?? 'sans-serif', angle: radians * 180 / Math.PI, baseline,
+    }]
   })
 }
 

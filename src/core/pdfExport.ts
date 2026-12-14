@@ -29,6 +29,7 @@ function addComment(doc: PDFDocument, page: PDFPage, item: Item, map: MapPoint) 
 
 function vectorText(page: PDFPage, item: Item, font: PDFFont, unit: number, map: MapPoint) {
   const size = item.size ?? 16, leading = size * (item.lineHeight ?? 1.25)
+  const baseline = item.baseline ?? size
   const width = (line: string) => font.widthOfTextAtSize(line, size)
   let lines: string[]
   try {
@@ -38,7 +39,7 @@ function vectorText(page: PDFPage, item: Item, font: PDFFont, unit: number, map:
     const available = new Set(font.getCharacterSet())
     if (lines.some(line => [...line].some(character => !available.has(character.codePointAt(0)!)))) return false
   } catch { return false }
-  if (lines.some((line, index) => size * 1.28 + index * leading > item.h || width(line) > item.w - 4)) return false
+  if (lines.some((line, index) => baseline + size * .28 + index * leading > item.h || width(line) > item.w - 4)) return false
   const at = (x: number, y: number) => {
     const v = rotatedPoint({ x, y }, item.angle)
     return map(item.x + v.x, item.y + v.y)
@@ -46,7 +47,7 @@ function vectorText(page: PDFPage, item: Item, font: PDFFont, unit: number, map:
   if (item.background) page.drawRectangle({ ...at(0, item.h), width: item.w / unit, height: item.h / unit, rotate: degrees(-item.angle), color: rgbColor(item.background), opacity: item.opacity })
   lines.forEach((line, index) => {
     if (!line) return
-    const lineWidth = width(line), y = size + index * leading
+    const lineWidth = width(line), y = baseline + index * leading
     const x = item.align === 'center' ? (item.w - lineWidth) / 2 : item.align === 'right' ? item.w - 2 - lineWidth : 2
     page.drawText(line, { ...at(x, y), rotate: degrees(-item.angle), size: size / unit, color: rgbColor(item.color), font, opacity: item.opacity })
     if (item.underline) page.drawLine({ start: at(x, y + size * .13), end: at(x + lineWidth, y + size * .13), color: rgbColor(item.color), thickness: Math.max(1, size / 14) / unit, opacity: item.opacity })

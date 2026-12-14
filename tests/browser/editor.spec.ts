@@ -30,6 +30,62 @@ async function clickPage(page: Page, x = .25, y = .22) {
   await page.mouse.click(rect.x + rect.width * x, rect.y + rect.height * y)
 }
 
+test('edits existing text by clicking the PDF and exports the replacement', async ({ page }) => {
+  await page.goto('./edit-pdf/')
+  await upload(page, 2)
+  const original = currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true })
+  const editor = page.getByRole('dialog', { name: 'Edit PDF text' })
+  const replace = editor.getByRole('textbox', { name: 'Replacement text' })
+  const edited = currentPage(page).getByRole('button', { name: 'Edit replacement: Updated agreement title' })
+  await original.click()
+  await expect(replace).toBeFocused()
+  await expect(replace).toHaveValue('Contract review')
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
+
+  await original.focus()
+  await original.press('Enter')
+  await replace.fill('Updated agreement title')
+  await replace.press('Enter')
+  await expect(edited).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(edited).toHaveCount(0)
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await edited.click()
+  await expect(replace).toHaveValue('Updated agreement title')
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('dialog', { name: 'Download PDF' }).getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const exported = await readFile((await (await download).path())!)
+  await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Edited.pdf', mimeType: 'application/pdf', buffer: exported })
+  await page.getByRole('dialog', { name: 'Discard unsaved edits?' }).getByRole('button', { name: 'Continue' }).click()
+  await expect(currentPage(page).getByRole('button', { name: 'Edit text: Updated agreement title', exact: true })).toBeVisible()
+  await expect(currentPage(page).getByRole('button', { name: 'Edit text: CONFIDENTIAL-REFERENCE-1', exact: true })).toBeVisible()
+})
+
+test('edits existing text by tapping a rotated page on mobile', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true })
+  try {
+    const page = await context.newPage()
+    await page.goto('./edit-pdf/')
+    await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Rotated agreement.pdf', mimeType: 'application/pdf', buffer: await fixture(2) })
+    await page.getByRole('button', { name: 'Expand pages', exact: true }).click()
+    await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+    await expect(currentPage(page).locator('canvas.pdf-canvas')).toHaveAttribute('data-ready', 'true')
+    await currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true }).tap()
+    const editor = page.getByRole('dialog', { name: 'Edit PDF text' })
+    const replace = editor.getByRole('textbox', { name: 'Replacement text' })
+    await expect(replace).toHaveValue('Contract review')
+    await replace.fill('Signed by both parties')
+    await editor.getByRole('button', { name: 'Save text', exact: true }).tap()
+    await expect(currentPage(page).getByRole('button', { name: 'Edit replacement: Signed by both parties' })).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
 test('opens the existing editor from the old signing link and exports a signed PDF locally', async ({ page }, info) => {
   const outbound: string[] = []
   page.on('request', request => {

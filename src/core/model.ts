@@ -6,7 +6,7 @@ export type Kind = 'text' | 'signature' | 'stamp' | 'image' | 'whiteout' | 'reda
 export type Tool = Exclude<Kind, 'redact' | 'stamp'> | 'select' | 'hand' | 'replace'
 export type Item = Box & {
   id: string; kind: Kind; angle: number; opacity: number; color: string; background?: string;
-  text?: string; original?: string; permanent?: boolean; src?: string; font?: string; size?: number;
+  text?: string; original?: string; permanent?: boolean; src?: string; font?: string; size?: number; baseline?: number;
   bold?: boolean; italic?: boolean; underline?: boolean; align?: 'left' | 'center' | 'right';
   lineHeight?: number; letterSpacing?: number; points?: Point[]; locked?: boolean;
   aspect?: boolean; group?: string; review?: boolean; stroke?: boolean;

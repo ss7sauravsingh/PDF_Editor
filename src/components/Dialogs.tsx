@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowDownToLine, Crop, FileText, ImagePlus, PenLine, RotateCcw, ShieldAlert, Signature, Trash2, Upload, WandSparkles, X } from 'lucide-react'
 import { bounds, dateFormats, dateText, fonts, isPermanent, itemAt, parsePages, uid, type Asset, type Box, type Item, type Page, type Preset } from '../core/model'
 import { fromView, pageSize, rotatedPoint, toView } from '../core/coordinates'
@@ -7,11 +7,12 @@ import { makeCanvas, processImage, readImage } from '../core/paint'
 import { field, NumberField } from './Inspector'
 import { IconButton } from './Chrome'
 
-export function Modal({ title, description, close, children, wide = false }: { title: string; description?: string; close: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, description, close, children, wide = false, initialFocus }: { title: string; description?: string; close: () => void; children: ReactNode; wide?: boolean; initialFocus?: RefObject<HTMLElement | null> }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    initialFocus?.current?.focus()
     return () => dialog.close()
   }, [])
   return <dialog ref={ref} className={`modal ${wide ? 'wide-modal' : ''}`} onCancel={e => { e.preventDefault(); close() }} aria-label={title}>
@@ -29,17 +30,27 @@ export function CommentDialog({ initial, close, save }: { initial: string; close
   </Modal>
 }
 
-export function TextDialog({ item, close, save }: { item: Item; close: () => void; save: (i: Item) => void }) {
+export function TextDialog({ item, quick = false, close, save }: { item: Item; quick?: boolean; close: () => void; save: (i: Item) => void }) {
   const [draft, set] = useState(item)
+  const replacementInput = useRef<HTMLInputElement>(null)
   const replace = item.original !== undefined
   function patch(changes: Partial<Item>) { set(i => ({ ...i, ...changes })) }
-  return <Modal title={replace ? 'Replace PDF text' : item.kind === 'note' ? 'Review issue note' : item.kind === 'date' ? 'Add date' : 'Edit text'} close={close}>
+  const replacementMode = replace && field('Replacement mode', <select value={draft.permanent ? 'permanent' : 'visual'} onChange={e => patch({ permanent: e.target.value === 'permanent' })}><option value="visual">Visual replacement</option><option value="permanent">Permanent replacement</option></select>)
+  const replacementNotice = draft.permanent ? 'Permanent replacement removes the original text by exporting pages as images.' : 'The original text may still be searchable in a standard PDF export.'
+  const formatting = <div className="two-col">{field('Font', <select value={draft.font ?? 'Arial'} onChange={e => patch({ font: e.target.value })}>{fonts.map(f => <option key={f}>{f}</option>)}</select>)}<NumberField name="Font size (pt)" value={draft.size ?? 16} min={4} max={400} change={size => patch({ size })} />{field('Text color', <input type="color" value={draft.color} onChange={e => patch({ color: e.target.value })} />)}{replace && field('Cover color', <input type="color" value={draft.background ?? '#ffffff'} onChange={e => patch({ background: e.target.value })} />)}</div>
+  return <Modal title={quick ? 'Edit PDF text' : replace ? 'Replace PDF text' : item.kind === 'note' ? 'Review issue note' : item.kind === 'date' ? 'Add date' : 'Edit text'} close={close} initialFocus={quick ? replacementInput : undefined}>
     <form className="dialog-form" onSubmit={e => { e.preventDefault(); if (draft.text?.trim() || replace) save(draft) }}>
-      {replace && <><div className="original-text"><strong>Original text</strong><span>{item.original || 'Manually selected area'}</span><small>Area {Math.round(item.w)} × {Math.round(item.h)} pt at {Math.round(item.x)}, {Math.round(item.y)} pt</small></div>
-      {field('Replacement mode', <select value={draft.permanent ? 'permanent' : 'visual'} onChange={e => patch({ permanent: e.target.value === 'permanent' })}><option value="visual">Visual replacement</option><option value="permanent">Permanent replacement</option></select>)}<p className="warning compact">{draft.permanent ? 'Permanent replacement requires sanitized export.' : 'The original text may remain searchable or extractable after visual replacement.'}</p></>}
+      {replace && !quick && <><div className="original-text"><strong>Original text</strong><span>{item.original || 'Manually selected area'}</span><small>Area {Math.round(item.w)} × {Math.round(item.h)} pt at {Math.round(item.x)}, {Math.round(item.y)} pt</small></div>
+      {replacementMode}<p className="warning compact">{replacementNotice}</p></>}
       {item.kind === 'date' && field('Insert today’s date', <select value="" onChange={e => patch({ text: dateText(new Date(), e.target.value) })}><option value="" disabled>Choose a date format</option>{dateFormats.map(format => <option key={format}>{format}</option>)}</select>)}
-      {field(replace ? 'Replacement text' : 'Text', <textarea autoFocus value={draft.text ?? ''} rows={4} maxLength={50000} onChange={e => patch({ text: e.target.value })} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') e.currentTarget.form?.requestSubmit() }} placeholder="Type here…" />)}
-      <div className="two-col">{field('Font', <select value={draft.font ?? 'Arial'} onChange={e => patch({ font: e.target.value })}>{fonts.map(f => <option key={f}>{f}</option>)}</select>)}<NumberField name="Font size (pt)" value={draft.size ?? 16} min={4} max={400} change={size => patch({ size })} />{field('Text color', <input type="color" value={draft.color} onChange={e => patch({ color: e.target.value })} />)}{replace && field('Cover color', <input type="color" value={draft.background ?? '#ffffff'} onChange={e => patch({ background: e.target.value })} />)}</div>
+      {quick ? <>
+        {field('Replacement text', <input type="text" ref={replacementInput} onFocus={e => e.currentTarget.select()} value={draft.text ?? ''} maxLength={50000} onChange={e => patch({ text: e.target.value })} />)}
+        <p className="warning compact">{replacementNotice}</p>
+        <details className="text-edit-options"><summary>Formatting and replacement mode</summary>{replacementMode}{formatting}</details>
+      </> : <>
+        {field(replace ? 'Replacement text' : 'Text', <textarea autoFocus value={draft.text ?? ''} rows={4} maxLength={50000} onChange={e => patch({ text: e.target.value })} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') e.currentTarget.form?.requestSubmit() }} placeholder="Type here…" />)}
+        {formatting}
+      </>}
       <div className="dialog-footer"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={!draft.text?.trim() && !replace}>Save text</button></div>
     </form>
   </Modal>
@@ -199,7 +210,7 @@ export function batchLayout(items: Item[], source: Page, dest: Page, position: s
     // Convert the item's anchor to displayed coordinates, then invert the destination viewport.
     const anchor = displayed(item.x, item.y)
     const p = fromView({ x: x + (anchor.x - visible.x) * scale, y: y + (anchor.y - visible.y) * scale }, dest.w, dest.h, dest.rotation)
-    return { ...item, ...p, w: item.w * scale, h: item.h * scale, size: item.size ? item.size * scale : undefined, angle: (item.angle + source.rotation - dest.rotation) % 360 }
+    return { ...item, ...p, w: item.w * scale, h: item.h * scale, size: item.size ? item.size * scale : undefined, baseline: item.baseline === undefined ? undefined : item.baseline * scale, angle: (item.angle + source.rotation - dest.rotation) % 360 }
   })
   return { items: result, area: { x, y, w, h }, to }
 }

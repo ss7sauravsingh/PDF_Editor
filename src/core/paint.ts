@@ -93,7 +93,7 @@ export function paintItem(ctx: CanvasRenderingContext2D, item: Item, image?: Can
     const leading = size * (item.lineHeight ?? 1.25)
     const measure = (line: string) => ctx.measureText(line).width
     for (const [index, line] of linesFor(item.text ?? '', Math.max(1, w - 4), measure).entries()) {
-      const baseline = size + index * leading
+      const baseline = (item.baseline ?? size) + index * leading
       if (baseline - size > h) break
       ctx.fillText(line, tx, baseline)
       if (item.underline) {

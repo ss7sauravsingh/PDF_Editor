@@ -7,7 +7,7 @@ import { GridSwitch, Properties } from './components/Inspector'
 import { PageView, Thumbnail } from './components/PageView'
 import { bounds, dateText, defaultShapeStyle, isShape, isText, itemAt, newSheet, uid, type Asset, type Box, type Item, type Page, type Point, type Preset, type ShapeKind, type ShapeStyle, type Tool } from './core/model'
 import { createShape } from './core/shapes'
-import { normalizeRotation, pageSize } from './core/coordinates'
+import { normalizeRotation, pageSize, rotatedPoint } from './core/coordinates'
 import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Sources, type TextHit } from './core/pdf'
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
@@ -55,7 +55,8 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
   const [assets, setAssets] = useState<Asset[]>([]), [presets, setPresets] = useState<Preset[]>([])
   const [grid, setGrid] = useState(false), [dark, setDark] = useState(false)
   const [remember, setRemember] = useState(false), [loadedSettings, setLoadedSettings] = useState(false)
-  const [dialog, setDialog] = useState<Dialog>(''), [text, setText] = useState<{ page: string; item: Item }>()
+  const [dialog, setDialog] = useState<Dialog>(''), [text, setText] = useState<{ page: string; item: Item; quick?: boolean }>()
+  const savingText = useRef<symbol | undefined>(undefined)
   const [shapeStyle, setShapeStyle] = useState<ShapeStyle>(defaultShapeStyle)
   const [formSourceId, setFormSourceId] = useState<string>()
   const [placement, setPlacement] = useState<Item[]>(), [eyedropper, setEyedropper] = useState<string>()
@@ -83,7 +84,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
   const scale = zoom === 'width' ? Math.max(.25, Math.min(4, fitWidth)) : zoom === 'page' ? Math.max(.25, Math.min(1.6, fitWidth, fitHeight)) : zoom
   const showToast = (text: string, error = false) => setToast({ text, error })
   const report = (error: unknown) => showToast(error instanceof Error ? error.message : String(error), true)
-  const closeDialog = () => setDialog('')
+  const closeDialog = () => { savingText.current = undefined; setDialog('') }
 
   useEffect(() => {
     const active = sourceIds(sheet.pages)
@@ -316,7 +317,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     if (!page) { report('Open a PDF before placing an item.'); return }
     closeDialog(); setPlacement(items); setEyedropper(undefined); setEditor({ tool: 'select', selected: [] })
   }
-  function place(target: Page, p: Point, region?: Box, points?: Point[], match?: TextHit, sampled?: string) {
+  function place(target: Page, p: Point, region?: Box, points?: Point[], sampled?: string) {
     if (eyedropper) {
       if (sampled) editor.change(s => ({ ...s, pages: s.pages.map(pg => ({ ...pg, items: pg.items.map(i => i.id === eyedropper ? { ...i, color: sampled } : i) })) }))
       setEyedropper(undefined); return
@@ -327,7 +328,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     }
     if (tool === 'replace' && region) {
       const picked = { x: Math.max(0, region.x - 2), y: Math.max(0, region.y - 2), w: region.w + 6, h: region.h + 4 }
-      setText({ page: target.id, item: itemAt('text', picked, { ...picked, size: Math.max(4, Math.round(match?.size ?? Math.min(16, region.h - 4))), background: '#ffffff', font: match?.font === 'serif' ? 'Times New Roman' : match?.font === 'monospace' ? 'Courier New' : 'Arial', original: match?.text ?? '', text: match?.text ?? '' }) }); setDialog('text'); return
+      setText({ page: target.id, item: itemAt('text', picked, { ...picked, size: Math.max(4, Math.round(Math.min(16, region.h - 4))), background: '#ffffff', font: 'Arial', original: '', text: '' }) }); setDialog('text'); return
     }
     if (tool === 'text' || tool === 'date') {
       const w = Math.max(22, Math.min(225, target.w - p.x))
@@ -344,27 +345,58 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     if (isShape(tool)) addItems(target, [createShape(tool, p, shapeStyle, region, points)])
     else if (region && ['whiteout', 'highlight', 'draw'].includes(tool)) addItems(target, [itemAt(tool as Item['kind'], region, { ...region, ...(points && tool === 'draw' ? { points: points.map(i => ({ x: (i.x - region.x) / region.w, y: (i.y - region.y) / region.h })) } : {}) })])
   }
+  function editSourceText(target: Page, hit: TextHit) {
+    const offset = rotatedPoint({ x: -2, y: -2 }, hit.angle)
+    const font = hit.font === 'serif' ? 'Times New Roman' : hit.font === 'monospace' ? 'Courier New' : 'Arial'
+    const quick = tool === 'select'
+    const item = itemAt('text', { x: hit.x + offset.x, y: hit.y + offset.y }, {
+      w: hit.w + 4, h: hit.h + 4, angle: hit.angle, size: Math.max(1, hit.size),
+      baseline: quick ? hit.baseline + 2 : undefined, color: '#000000', background: '#ffffff',
+      font, original: hit.text, text: hit.text,
+    })
+    setEditor({ active: target.id, selected: [] })
+    setText({ page: target.id, item, quick })
+    setDialog('text')
+  }
   function textEdit(target: Page, item: Item) {
     if ((!isText(item) && item.kind !== 'comment') || item.locked) return
     if (compact && item.kind === 'comment') setRight(false)
-    setText({ page: target.id, item })
+    setText({ page: target.id, item, quick: item.baseline !== undefined })
     setDialog(item.kind === 'comment' ? 'comment' : 'text')
   }
   async function saveText(item: Item) {
     const target = pages.find(p => p.id === text?.page)
-    if (!target) return
-    if (target.items.some(i => i.id === item.id)) updateItems(target, [item])
-    else {
-      if (item.kind !== 'comment' && item.original === undefined) {
+    if (!target || savingText.current) return
+    if (text?.quick && item === text.item) { closeDialog(); return }
+    const token = Symbol()
+    savingText.current = token
+    try {
+      const existing = target.items.some(i => i.id === item.id)
+      if (item.baseline !== undefined && item.text) {
+        await loadItemFonts([item])
+        const { ctx } = makeCanvas(1, 1)
+        ctx.font = textStyle(item)
+        const width = ctx.measureText(item.text).width
+        const size = item.size ?? 16
+        const fitted = Math.min(size, size * Math.max(1, item.w - 4.5) / Math.max(1, width))
+        if (fitted < 1) throw new Error('Shorten the replacement text to fit the selected area.')
+        item = { ...item, size: fitted }
+      } else if (!existing && item.kind !== 'comment' && item.original === undefined) {
         await loadItemFonts([item]).catch(() => {})
         const { ctx } = makeCanvas(1, 1); ctx.font = textStyle(item)
         const rows = linesFor(item.text ?? '', Math.max(1, item.w - 4), line => ctx.measureText(line).width).length
         const height = Math.max(item.h, rows * (item.size ?? 16) * (item.lineHeight ?? 1.25) + 6)
         item = { ...item, y: Math.min(item.y, Math.max(0, target.h - height)), h: Math.min(target.h, height) }
       }
-      addItems(target, [item])
+      if (savingText.current !== token || !useEditor.getState().sheet.pages.some(page => page.id === target.id)) return
+      if (existing) updateItems(target, [item])
+      else addItems(target, [item])
+      closeDialog()
+    } catch (error) {
+      if (savingText.current === token) report(error)
+    } finally {
+      if (savingText.current === token) savingText.current = undefined
     }
-    closeDialog()
   }
   function updateItems(target: Page, edits: Item[]) { editor.editPage(target.id, p => ({ ...p, items: p.items.map(i => edits.find(x => x.id === i.id) ?? i) })) }
   function patchSelection(patch: Partial<Item>) { if (page) updateItems(page, selection.filter(i => !i.locked).map(i => ({ ...i, ...patch }))) }
@@ -592,7 +624,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
           {signed && <p className="warning compact">A certificate-based signature was detected. Get approval before altering an executed agreement.</p>}
           {placement && <div className="placement-banner"><MousePointer2 size={15} aria-hidden="true" /><span role="status">Click a page to place the {placement.length > 1 ? 'selection' : placement[0]?.kind === 'signature' ? 'signature' : 'image'}.</span><button className="text-button" onClick={() => setPlacement(undefined)}>Cancel</button></div>}
           {eyedropper && <div className="placement-banner"><Pipette size={15} aria-hidden="true" /><span role="status">Click a page to sample its background.</span><button className="text-button" onClick={() => setEyedropper(undefined)}>Cancel</button></div>}</div>}
-          <div className="page-deck">{shown.map((p, index) => <PageView key={p.id} page={p} number={continuous ? index + 1 : pageIndex + 1} sources={sources} scale={scale} active={p.id === active} tool={tool} selected={selected} snap={grid} grid={grid} shapeStyle={shapeStyle} search={matches[hit]?.page === p.id ? matches[hit] : undefined} placement={Boolean(placement)} sample={Boolean(eyedropper)} activate={() => activate(p.id)} select={ids => { setEditor({ selected: ids }); if (ids.length && !compact) showProperties() }} place={place} update={updateItems} textEdit={textEdit} onMenu={(e, i) => { e.preventDefault(); e.stopPropagation(); activate(p.id); const items = selection.some(x => x.id === i.id) ? selection : [i]; setEditor({ selected: items.map(x => x.id) }); setMenu({ x: e.clientX, y: e.clientY, entries: [['Copy','copy'],['Duplicate','duplicate'],['Bring to front','front'],['Send to back','back'],[i.locked ? 'Unlock' : 'Lock','lock'],['Delete','delete']].map(([label, action]) => ({ label, click: () => objectAction(action, items, p) })) }) }} />)}</div>
+          <div className="page-deck">{shown.map((p, index) => <PageView key={p.id} page={p} number={continuous ? index + 1 : pageIndex + 1} sources={sources} scale={scale} active={p.id === active} tool={tool} selected={selected} snap={grid} grid={grid} shapeStyle={shapeStyle} search={matches[hit]?.page === p.id ? matches[hit] : undefined} placement={Boolean(placement)} sample={Boolean(eyedropper)} activate={() => activate(p.id)} select={ids => { setEditor({ selected: ids }); if (ids.length && !compact) showProperties() }} place={place} update={updateItems} textEdit={textEdit} editSourceText={editSourceText} onMenu={(e, i) => { e.preventDefault(); e.stopPropagation(); activate(p.id); const items = selection.some(x => x.id === i.id) ? selection : [i]; setEditor({ selected: items.map(x => x.id) }); setMenu({ x: e.clientX, y: e.clientY, entries: [['Copy','copy'],['Duplicate','duplicate'],['Bring to front','front'],['Send to back','back'],[i.locked ? 'Unlock' : 'Lock','lock'],['Delete','delete']].map(([label, action]) => ({ label, click: () => objectAction(action, items, p) })) }) }} />)}</div>
         </>}
         {loading && <div className="workspace-overlay" role="status"><span className="spinner" />{loading}</div>}
         {dragging && <div className="workspace-overlay drop-overlay"><FolderOpen size={32} /> {utilityStart ? 'Drop files here' : 'Drop to open document'}</div>}
@@ -612,7 +644,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     {(dialog === 'signature' || dialog === 'image') && <AssetLibrary key={dialog} initialKind={dialog} assets={assets} change={setAssets} close={closeDialog} canInsert={Boolean(page)} report={report} insert={asset => startPlacement([assetItem(asset, 0, 0)])} />}
     {formSource && <FormDialog key={formSource.id} source={formSource} close={closeDialog} apply={fillForm} />}
     {dialog === 'preset' && <PresetLibrary presets={presets} change={setPresets} selection={selection} assets={assets} canPlace={Boolean(page)} place={p => startPlacement(p.items)} close={closeDialog} report={report} />}
-    {dialog === 'text' && text && <TextDialog item={text.item} close={closeDialog} save={i => void saveText(i)} />}
+    {dialog === 'text' && text && <TextDialog item={text.item} quick={text.quick} close={closeDialog} save={i => void saveText(i)} />}
     {dialog === 'comment' && text && <CommentDialog initial={text.item.text ?? ''} close={closeDialog} save={value => void saveText({ ...text.item, text: value })} />}
     {dialog === 'export' && <ExportDialog name={name} pages={pages} initial={exportRange} signed={signed} close={closeDialog} run={choice => void runExport(choice)} progress={progress} cancel={() => abortExport.current?.abort()} />}
     {dialog === 'apply' && page && selection.length > 0 && <ApplyDialog page={page} pages={pages} items={selection} close={closeDialog} apply={layouts => { addPageCopies(layouts); closeDialog(); showToast(`Applied copies to ${layouts.length} ${layouts.length === 1 ? 'page' : 'pages'}.`) }} />}

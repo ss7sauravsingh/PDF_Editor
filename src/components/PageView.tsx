@@ -48,12 +48,13 @@ export function Thumbnail({ page, sources, index, active, onClick, onMenu, onReo
   </li>
 }
 
-type Gesture = { type: 'draw' | 'move' | 'resize' | 'rotate' | 'pan'; start: Point; points: Point[]; items?: Item[]; box?: Box; client?: Point; scroll?: Point; comment?: Item }
+type Gesture = { type: 'draw' | 'move' | 'resize' | 'rotate' | 'pan'; start: Point; points: Point[]; items?: Item[]; box?: Box; client?: Point; scroll?: Point; edit?: Item }
 type Props = {
   page: Page; number: number; sources: Sources; scale: number; active: boolean; tool: Tool; selected: string[]; snap: boolean;
   grid: boolean; shapeStyle: ShapeStyle; search?: TextHit; placement: boolean; activate: () => void; select: (ids: string[]) => void;
-  place: (page: Page, point: Point, box?: Box, points?: Point[], hit?: TextHit, sampled?: string) => void;
+  place: (page: Page, point: Point, box?: Box, points?: Point[], sampled?: string) => void;
   update: (page: Page, items: Item[]) => void; textEdit: (page: Page, item: Item) => void;
+  editSourceText: (page: Page, hit: TextHit) => void;
   sample: boolean; onMenu: (event: React.MouseEvent, item: Item) => void;
 }
 
@@ -68,7 +69,7 @@ export function PageView(props: Props) {
   const overlay = useRef<HTMLCanvasElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [draft, setDraft] = useState<Item[]>([])
-  const [hits, setHits] = useState<TextHit[]>([])
+  const [pageHits, setPageHits] = useState<{ source?: string; index: number; hits: TextHit[] }>()
   const [fontVersion, setFontVersion] = useState(0)
   const [shape, setShape] = useState<Item>()
   const baseSize = pageSize(page.w, page.h, page.rotation)
@@ -76,13 +77,17 @@ export function PageView(props: Props) {
   const chosen = active ? combined.filter(i => selected.includes(i.id)) : []
   const selection = selectionBox(chosen)
   const drawable = visible && (page.items.length > 0 || !!shape)
+  const canEditSource = visible && page.source && !placement && !props.sample && (tool === 'select' || tool === 'replace')
+  const hits = canEditSource && pageHits && pageHits.source === page.source && pageHits.index === page.index ? pageHits.hits : []
 
   useEffect(() => {
-    if (!visible || tool !== 'replace') { setHits([]); return }
+    if (!canEditSource) { setPageHits(undefined); return }
     let current = true
-    Promise.resolve(getProxy(page, sources)).then(textHits).then(matches => { if (current) setHits(matches) }).catch(() => {})
+    Promise.resolve(getProxy(page, sources)).then(textHits).then(hits => {
+      if (current) setPageHits({ source: page.source, index: page.index, hits })
+    }).catch(() => {})
     return () => { current = false }
-  }, [page.source, page.index, sources, visible, tool])
+  }, [page.source, page.index, sources, canEditSource])
   useEffect(() => {
     const refresh = () => setFontVersion(v => v + 1)
     document.fonts.addEventListener('loadingdone', refresh)
@@ -139,7 +144,8 @@ export function PageView(props: Props) {
         props.select(ids)
         if (hitItem.locked || event.shiftKey) return
         const items = page.items.filter(i => ids.includes(i.id) && !i.locked)
-        gesture.current = { type: 'move', start: p, points: [], items, comment: hitItem.kind === 'comment' && items.length === 1 ? hitItem : undefined }
+        const edit = items.length === 1 && (hitItem.kind === 'comment' || hitItem.original !== undefined) ? hitItem : undefined
+        gesture.current = { type: 'move', start: p, points: [], items, edit }
       } else { props.select([]); return }
     } else if (drawing(tool) && !placement && !props.sample) {
       gesture.current = { type: 'draw', start: p, points: [p] }
@@ -147,7 +153,7 @@ export function PageView(props: Props) {
       const canvas = target.querySelector<HTMLCanvasElement>('.pdf-canvas')
       const v = toView(p, page.w, page.h, page.rotation)
       const pixel = canvas?.width && canvas.height ? canvas.getContext('2d')?.getImageData(Math.max(0, Math.min(canvas.width - 1, Math.floor(canvas.width * v.x / baseSize.w))), Math.max(0, Math.min(canvas.height - 1, Math.floor(canvas.height * v.y / baseSize.h))), 1, 1).data : undefined
-      props.place(page, p, undefined, undefined, undefined, pixel?.[3] ? `#${[...pixel].slice(0, 3).map(c => c.toString(16).padStart(2, '0')).join('')}` : '#ffffff')
+      props.place(page, p, undefined, undefined, pixel?.[3] ? `#${[...pixel].slice(0, 3).map(c => c.toString(16).padStart(2, '0')).join('')}` : '#ffffff')
       return
     } else { props.place(page, p); return }
     target.setPointerCapture(event.pointerId)
@@ -174,7 +180,7 @@ export function PageView(props: Props) {
       const local = rotatedPoint({ x: dx, y: dy }, g.items.length === 1 ? -g.items[0].angle : 0)
       let sx = Math.max(5, b.w + local.x) / b.w, sy = Math.max(5, b.h + local.y) / b.h
       if (event.shiftKey || g.items.some(i => i.aspect)) { sx = sy = Math.max(sx, sy) }
-      setDraft(g.items.map(i => ({ ...i, x: b.x + (i.x - b.x) * sx, y: b.y + (i.y - b.y) * sy, w: i.w * sx, h: i.h * sy, ...(g.items!.length > 1 && i.size ? { size: i.size * Math.min(sx, sy) } : {}) })))
+      setDraft(g.items.map(i => ({ ...i, x: b.x + (i.x - b.x) * sx, y: b.y + (i.y - b.y) * sy, w: i.w * sx, h: i.h * sy, baseline: i.baseline === undefined ? undefined : i.baseline * sy, ...(g.items!.length > 1 && i.size ? { size: i.size * Math.min(sx, sy) } : {}) })))
     } else if (g.type === 'rotate' && g.box && g.items?.length) {
       const center = { x: g.box.x, y: g.box.y }
       const deg = (Math.atan2(p.y - center.y, p.x - center.x) - Math.atan2(g.start.y - center.y, g.start.x - center.x)) * 180 / Math.PI
@@ -192,8 +198,8 @@ export function PageView(props: Props) {
       const box = gestureBox(points)
       if (Math.hypot(box.w, box.h) >= 3) props.place(page, g.start, { ...box, w: Math.max(2, box.w), h: Math.max(2, box.h) }, points)
       else if (isShape(tool)) props.place(page, g.start)
-    } else if (g?.comment && Math.hypot(point(event).x - g.start.x, point(event).y - g.start.y) < 3) {
-      props.textEdit(page, g.comment)
+    } else if (g?.edit && Math.hypot(point(event).x - g.start.x, point(event).y - g.start.y) < 3) {
+      props.textEdit(page, g.edit)
     } else if (draft.length) props.update(page, draft)
     setDraft([]); setShape(undefined)
   }
@@ -207,10 +213,13 @@ export function PageView(props: Props) {
         {props.grid && <div className="page-grid" />}
         <canvas ref={overlay} className="overlay-canvas" />
         {props.search && <div className="search-hit" style={objectStyle(props.search)} />}
-        {hits.map((hit, index) => <button key={index} className="text-hit" style={objectStyle(hit)} title={`Replace “${hit.text}”`} aria-label={`Replace ${hit.text}`} onPointerDown={e => e.stopPropagation()} onClick={() => props.place(page, hit, hit, undefined, hit)} />)}
-        {tool === 'select' && !placement && !props.sample && combined.map(item => <div key={item.id} className={`object-target ${item.locked ? 'locked' : ''}`} style={objectStyle(item, item.angle)} onPointerDown={e => begin(e, undefined, item)} onDoubleClick={item.kind === 'comment' ? undefined : () => props.textEdit(page, item)} onContextMenu={e => props.onMenu(e, item)} title={item.text || item.kind}
-          role={item.kind === 'comment' ? 'button' : undefined} tabIndex={item.kind === 'comment' && !item.locked ? 0 : undefined} aria-label={item.kind === 'comment' ? 'Edit page comment' : undefined}
-          onKeyDown={item.kind === 'comment' ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.textEdit(page, item) } } : undefined} />)}
+        {hits.map((hit, index) => <button key={index} type="button" className="text-hit" style={objectStyle(hit, hit.angle)} title={`Edit “${hit.text}”`} aria-label={tool === 'replace' ? `Replace ${hit.text}` : `Edit text: ${hit.text}`} tabIndex={active ? 0 : -1} onPointerDown={e => e.stopPropagation()} onClick={() => props.editSourceText(page, hit)} />)}
+        {tool === 'select' && !placement && !props.sample && combined.map(item => {
+          const label = item.kind === 'comment' ? 'Edit page comment' : item.original !== undefined ? `Edit replacement: ${item.text || item.original || 'selected area'}` : undefined
+          return <div key={item.id} className={`object-target ${item.locked ? 'locked' : ''}`} style={objectStyle(item, item.angle)} onPointerDown={e => begin(e, undefined, item)} onDoubleClick={label ? undefined : () => props.textEdit(page, item)} onContextMenu={e => props.onMenu(e, item)} title={item.text || item.kind}
+            role={label ? 'button' : undefined} tabIndex={label && !item.locked ? 0 : undefined} aria-label={label}
+            onKeyDown={label ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.textEdit(page, item) } } : undefined} />
+        })}
         {selection && tool === 'select' && !placement && <div className="selected-object" style={objectStyle(selection.box, selection.angle)}>
           {chosen.some(i => !i.locked && i.kind !== 'comment') && <><button type="button" className="rotate-handle" aria-label="Rotate selection" onPointerDown={e => begin(e as unknown as PointerEvent<HTMLDivElement>, 'rotate')}><RotateCw size={11} /></button><button type="button" className="resize-handle" aria-label="Resize selection" onPointerDown={e => begin(e as unknown as PointerEvent<HTMLDivElement>, 'resize')} /></>}
         </div>}
