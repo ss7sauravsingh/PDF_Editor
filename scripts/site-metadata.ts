@@ -4,6 +4,7 @@ import { createServer, type Plugin, type ViteDevServer } from 'vite'
 import { SiteFooter } from '../src/site/Chrome'
 
 const origin = 'https://pdfninjaa.com'
+const siteName = 'PDF Ninjaa'
 const shareImage = `${origin}/pdf-ninjaa-editor-preview-v2.jpg`
 const shareImageAlt = 'PDF Ninjaa’s editor showing a sample agreement in the black and yellow interface'
 
@@ -31,12 +32,12 @@ export function siteMetadata(headings: Record<string, string>) {
         const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
         if (!title || !description) throw new Error(`Missing search metadata for ${page.file}`)
 
-        const schema = !page.slug ? { '@type': 'WebSite', name: 'PDF Ninjaa' }
+        const schema = !page.slug ? { '@type': 'WebSite', name: siteName, alternateName: new URL(origin).hostname }
           : page.slug === 'about' || page.slug === 'privacy' ? undefined
             : { '@type': 'WebApplication', name: page.heading, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any modern browser', offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } }
         const meta = `    <link rel="canonical" href="${page.url}" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="PDF Ninjaa" />
+    <meta property="og:site_name" content="${siteName}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${page.url}" />
