@@ -10,7 +10,7 @@ export const toolGuides = {
       'Choose Download PDF to save a copy. You can export the entire document or just the pages you need.',
     ],
     questions: [
-      { title: 'How do I edit text already in a PDF?', answer: 'With Select active, click or tap selectable text, type the replacement, and choose Save text. This fits the replacement to the selected area. For a scanned page, choose Replace and drag over the area to cover it and add new text. To remove the original text from the exported file, choose Permanent replacement and export as images.' },
+      { title: 'How do I edit text already in a PDF?', answer: 'With Select active, click or tap selectable text, type the replacement, and choose Save text. This fits the replacement to the selected area. Use Properties to format the saved replacement or choose Permanent replacement before exporting as images. For a scanned page, choose Replace and drag over the area to cover it and add new text.' },
       { title: 'How to sign a PDF online', answer: 'Open your PDF, choose Image, then set Image type to Signature. Draw with your mouse or finger, or choose a PNG, JPEG, or WebP image from your device. Save the signature, choose Place, then click or tap the signature line. Use Download PDF to save a signed copy.' },
       { title: 'How do I sign several pages?', answer: 'Select the placed signature and choose Copy signature to all pages. Use Apply to pages to choose specific pages or preview the placement.' },
       { title: 'What kind of signature does the editor add?', answer: 'The editor adds a visible signature image. If your recipient requires a certificate-based digital signature, use the signing method they specify.' },

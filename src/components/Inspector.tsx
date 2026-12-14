@@ -9,6 +9,12 @@ export function NumberField({ name, value, min, max, step = 1, change }: { name:
   return field(name, <input type="number" key={`${name}-${value}`} defaultValue={Number(value.toFixed(2))} min={min} max={max} step={step} onBlur={e => { const updated = e.currentTarget.valueAsNumber; if (Number.isFinite(updated) && updated !== Number(value.toFixed(2))) change(Math.max(min, Math.min(max, updated))) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />)
 }
 
+export function ReplacementModeField({ permanent, change }: { permanent?: boolean; change: (patch: Pick<Item, 'permanent' | 'review'>) => void }) {
+  return field('Replacement mode', <select value={permanent ? 'permanent' : 'visual'} onChange={event => {
+    change(event.target.value === 'permanent' ? { permanent: true, review: false } : { permanent: false })
+  }}><option value="visual">Visual replacement</option><option value="permanent">Permanent replacement</option></select>)
+}
+
 export function Properties({ items, patch, action, help, apply, copySignature, sample, removeWhite, textEdit }: { items: Item[]; patch: (p: Partial<Item>) => void; action: (action: string) => void; help: () => void; apply: () => void; copySignature?: () => void; sample: () => void; removeWhite: () => void; textEdit: () => void }) {
   const i = items[0]
   if (!i) return <EmptyProperties help={help} />
@@ -21,8 +27,9 @@ export function Properties({ items, patch, action, help, apply, copySignature, s
     <fieldset disabled={items.some(item => item.locked)} className="inspector-fields">
       {!multi && comment && <><p className="comment-copy">{i.text}</p><button className="secondary wide" onClick={textEdit}>Edit comment</button></>}
       {!multi && text && <><button className="secondary wide" onClick={textEdit}>Edit text</button>
+        {i.original !== undefined && <ReplacementModeField permanent={i.permanent} change={patch} />}
         {field('Font family', <select value={i.font ?? 'Arial'} onChange={e => patch({ font: e.target.value })}>{fonts.map(f => <option key={f}>{f}</option>)}</select>)}
-        <div className="two-col"><NumberField name="Font size" value={i.size ?? 16} min={4} max={400} change={size => patch({ size })} /><NumberField name="Line spacing" value={i.lineHeight ?? 1.25} min={.5} max={5} step={.05} change={lineHeight => patch({ lineHeight })} /></div>
+        <div className="two-col"><NumberField name="Font size" value={i.size ?? 16} min={1} max={2000} step="any" change={size => patch({ size })} /><NumberField name="Line spacing" value={i.lineHeight ?? 1.25} min={.5} max={5} step={.05} change={lineHeight => patch({ lineHeight })} /></div>
         <div className="button-line justify">{(['bold', 'italic', 'underline'] as const).map((key, n) => <button key={key} className={`mini-toggle ${i[key] ? 'selected' : ''} fmt-${key}`} title={key} aria-label={key} aria-pressed={Boolean(i[key])} onClick={() => patch({ [key]: !i[key] })}>{['B', 'I', 'U'][n]}</button>)}<IconButton icon={AlignLeft} label="Align text left" click={() => patch({ align: 'left' })} /><IconButton icon={AlignCenter} label="Align text center" click={() => patch({ align: 'center' })} /><IconButton icon={AlignRight} label="Align text right" click={() => patch({ align: 'right' })} /></div>
         <div className="two-col"><NumberField name="Letter spacing" value={i.letterSpacing ?? 0} min={-8} max={40} step={.1} change={letterSpacing => patch({ letterSpacing })} />{field('Text color', <input type="color" value={i.color} onChange={e => patch({ color: e.target.value })} />)}</div>
         <div className="button-line">{field('Background', <input type="color" value={i.background ?? '#ffffff'} onChange={e => patch({ background: e.target.value })} />)}<button className="text-button" onClick={() => patch({ background: undefined })}>Transparent</button></div>

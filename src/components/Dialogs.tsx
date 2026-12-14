@@ -4,7 +4,7 @@ import { bounds, dateFormats, dateText, fonts, isPermanent, itemAt, parsePages, 
 import { fromView, pageSize, rotatedPoint, toView } from '../core/coordinates'
 import { download, validPreset } from '../core/files'
 import { makeCanvas, processImage, readImage } from '../core/paint'
-import { field, NumberField } from './Inspector'
+import { field, NumberField, ReplacementModeField } from './Inspector'
 import { IconButton } from './Chrome'
 
 export function Modal({ title, description, close, children, wide = false, initialFocus }: { title: string; description?: string; close: () => void; children: ReactNode; wide?: boolean; initialFocus?: RefObject<HTMLElement | null> }) {
@@ -35,19 +35,17 @@ export function TextDialog({ item, quick = false, close, save }: { item: Item; q
   const replacementInput = useRef<HTMLInputElement>(null)
   const replace = item.original !== undefined
   function patch(changes: Partial<Item>) { set(i => ({ ...i, ...changes })) }
-  const replacementMode = replace && field('Replacement mode', <select value={draft.permanent ? 'permanent' : 'visual'} onChange={e => patch({ permanent: e.target.value === 'permanent' })}><option value="visual">Visual replacement</option><option value="permanent">Permanent replacement</option></select>)
   const replacementNotice = draft.permanent ? 'Permanent replacement removes the original text by exporting pages as images.' : 'The original text may still be searchable in a standard PDF export.'
   const formatting = <div className="two-col">{field('Font', <select value={draft.font ?? 'Arial'} onChange={e => patch({ font: e.target.value })}>{fonts.map(f => <option key={f}>{f}</option>)}</select>)}<NumberField name="Font size (pt)" value={draft.size ?? 16} min={1} max={2000} step="any" change={size => patch({ size })} />{field('Text color', <input type="color" value={draft.color} onChange={e => patch({ color: e.target.value })} />)}{replace && field('Cover color', <input type="color" value={draft.background ?? '#ffffff'} onChange={e => patch({ background: e.target.value })} />)}</div>
   return <Modal title={quick ? 'Edit PDF text' : replace ? 'Replace PDF text' : item.kind === 'note' ? 'Review issue note' : item.kind === 'date' ? 'Add date' : 'Edit text'} close={close} initialFocus={quick ? replacementInput : undefined}>
-    {/* NumberField validates edits on blur, including when the optional controls are collapsed. */}
+    {/* NumberField applies edited values on blur. */}
     <form className="dialog-form" noValidate onSubmit={e => { e.preventDefault(); if (draft.text?.trim() || replace) save(draft) }}>
       {replace && !quick && <><div className="original-text"><strong>Original text</strong><span>{item.original || 'Manually selected area'}</span><small>Area {Math.round(item.w)} × {Math.round(item.h)} pt at {Math.round(item.x)}, {Math.round(item.y)} pt</small></div>
-      {replacementMode}<p className="warning compact">{replacementNotice}</p></>}
+      <ReplacementModeField permanent={draft.permanent} change={patch} /><p className="warning compact">{replacementNotice}</p></>}
       {item.kind === 'date' && field('Insert today’s date', <select value="" onChange={e => patch({ text: dateText(new Date(), e.target.value) })}><option value="" disabled>Choose a date format</option>{dateFormats.map(format => <option key={format}>{format}</option>)}</select>)}
       {quick ? <>
         {field('Replacement text', <input type="text" ref={replacementInput} onFocus={e => e.currentTarget.select()} value={draft.text ?? ''} maxLength={50000} onChange={e => patch({ text: e.target.value })} />)}
         <p className="warning compact">{replacementNotice}</p>
-        <details className="text-edit-options"><summary>Formatting and replacement mode</summary>{replacementMode}{formatting}</details>
       </> : <>
         {field(replace ? 'Replacement text' : 'Text', <textarea autoFocus value={draft.text ?? ''} rows={4} maxLength={50000} onChange={e => patch({ text: e.target.value })} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') e.currentTarget.form?.requestSubmit() }} placeholder="Type here…" />)}
         {formatting}

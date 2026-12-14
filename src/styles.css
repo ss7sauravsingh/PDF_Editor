@@ -220,7 +220,3 @@ input:not([type=checkbox],[type=color]),textarea,select{border:1px solid var(--l
   .status-navigation input { width: 40px; }
   .zoom-display select { width: 56px; padding-left: 3px; }
 }
-
-.text-edit-options { border: 1px solid var(--line); }
-.text-edit-options summary { cursor: pointer; padding: 8px 10px; font-weight: 650; }
-.text-edit-options[open] > .field, .text-edit-options > .two-col { margin: 0 10px 10px; }
