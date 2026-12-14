@@ -4,6 +4,8 @@ import { createServer, type Plugin, type ViteDevServer } from 'vite'
 import { SiteFooter } from '../src/site/Chrome'
 
 const origin = 'https://pdfninjaa.com'
+const shareImage = `${origin}/pdf-ninjaa-editor-preview-v2.jpg`
+const shareImageAlt = 'PDF Ninjaa’s editor showing a sample agreement in the black and yellow interface'
 
 export function siteMetadata(headings: Record<string, string>) {
   const pages = Object.entries(headings).map(([slug, heading]) => {
@@ -32,16 +34,20 @@ export function siteMetadata(headings: Record<string, string>) {
         const schema = !page.slug ? { '@type': 'WebSite', name: 'PDF Ninjaa' }
           : page.slug === 'about' || page.slug === 'privacy' ? undefined
             : { '@type': 'WebApplication', name: page.heading, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any modern browser', offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } }
-        const image = `${origin}/editor-preview.webp`
         const meta = `    <link rel="canonical" href="${page.url}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PDF Ninjaa" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${page.url}" />
-    <meta property="og:image" content="${image}" />
-    <meta property="og:image:alt" content="PDF Ninjaa editor displaying a sample agreement" />
+    <meta property="og:image" content="${shareImage}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${shareImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="${shareImage}" />
+    <meta name="twitter:image:alt" content="${shareImageAlt}" />
     ${schema ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...schema, url: page.url })}</script>` : ''}
     ${!page.slug || page.slug === 'privacy' ? '<script type="module" src="/src/site/analytics.ts"></script>' : ''}`
 
