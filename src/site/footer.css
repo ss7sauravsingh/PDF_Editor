@@ -35,6 +35,19 @@
 .footer-brand small a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
 .footer-brand small a:hover { text-decoration: underline; }
 
+.footer-product-hunt {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 14px;
+  color: inherit;
+}
+.footer-product-hunt img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .footer-links {
   display: flex;
   align-items: center;

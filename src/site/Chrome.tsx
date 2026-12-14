@@ -37,6 +37,23 @@ export function SiteFooter({ page, compact = false, action }: { page: SitePage; 
             PDF Ninjaa
           </a>}
           <small>Designed by <a href={`${home}about/#about-saurav`}>Saurav Singh</a></small>
+          {page === 'home' && (
+            <a
+              className="footer-product-hunt"
+              href="https://www.producthunt.com/products/pdf-ninjaa?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-pdf-ninjaa"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                alt="PDF Ninjaa - Free Online PDF Tools Without Uploads | Product Hunt"
+                width={250}
+                height={54}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1361435&theme=dark&t=1797266709672"
+              />
+            </a>
+          )}
         </div>
         <nav className="footer-nav" aria-label="Footer navigation">
           <ul className="footer-links">
