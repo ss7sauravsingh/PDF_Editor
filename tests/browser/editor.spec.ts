@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
 
-async function fixture(count: number, titleSize = 20) {
+async function fixture(count: number, titleSize = 20, nextLineY = 275) {
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
   for (let n = 0; n < count; n++) {
     const page = doc.addPage(n === 1 ? [680, 440] : [600, 800])
     if (n === 1) { page.setCropBox(30, 20, 600, 400); page.setRotation(degrees(90)) }
     page.drawText('Contract review', { x: 65, y: 325, font, size: titleSize })
-    page.drawText(`CONFIDENTIAL-REFERENCE-${n + 1}`, { x: 65, y: 275, font, size: 14 })
+    page.drawText(`CONFIDENTIAL-REFERENCE-${n + 1}`, { x: 65, y: nextLineY, font, size: 14 })
   }
   if (count > 2) await doc.attach(new Uint8Array([83, 69, 67, 82, 69, 84]), 'internal-note.txt')
   return Buffer.from(await doc.save())
@@ -67,7 +67,7 @@ test('edits existing text by clicking the PDF and exports the replacement', asyn
 
 test('wraps long source text replacements and exports the next lines at the original font size', async ({ page }) => {
   await page.goto('./edit-pdf/')
-  await upload(page, 1)
+  await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Room to wrap.pdf', mimeType: 'application/pdf', buffer: await fixture(1, 20, 200) })
   const original = currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true })
   const originalBox = (await original.boundingBox())!
   await original.click()
@@ -79,7 +79,7 @@ test('wraps long source text replacements and exports the next lines at the orig
   expect(overflow.x).toBe(0)
   expect(overflow.y).toBeGreaterThan(0)
   await save.click()
-  await expect(dialog.getByRole('alert')).toContainText('runs past the page edge')
+  await expect(dialog.getByRole('alert')).toContainText('would overlap the text below')
 
   await replace.fill('Review dates Hours listed')
   await replace.press('End')
@@ -107,6 +107,38 @@ test('wraps long source text replacements and exports the next lines at the orig
   }
   expect(baselines[1]).toBeGreaterThan(baselines[0])
   expect(baselines[2]).toBeGreaterThan(baselines[1])
+})
+
+test('fits a multiline replacement above the source text below it in the editor and exported PDF', async ({ page }) => {
+  await page.goto('./edit-pdf/')
+  await upload(page, 1)
+  const sheet = currentPage(page)
+  const below = sheet.getByRole('button', { name: 'Edit text: CONFIDENTIAL-REFERENCE-1', exact: true })
+  const belowBox = (await below.boundingBox())!
+  await sheet.getByRole('button', { name: 'Edit text: Contract review', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit PDF text' })
+  await dialog.getByRole('textbox', { name: 'Replacement text' }).fill('Review dates\nHours listed\nFinal notes')
+  await dialog.getByRole('button', { name: 'Save text', exact: true }).click()
+  const edited = sheet.getByRole('button', { name: 'Edit replacement: Review dates Hours listed Final notes', exact: true })
+  await expect(edited).toBeVisible()
+  const editedBox = (await edited.boundingBox())!
+  expect(editedBox.y + editedBox.height).toBeLessThanOrEqual(belowBox.y)
+  const size = Number(await page.getByRole('spinbutton', { name: 'Font size', exact: true }).inputValue())
+  expect(size).toBeLessThan(20)
+  expect(size).toBeGreaterThanOrEqual(8)
+
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('dialog', { name: 'Download PDF' }).getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const buffer = await readFile((await (await download).path())!)
+  await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Fit above other text.pdf', mimeType: 'application/pdf', buffer })
+  await page.getByRole('dialog', { name: 'Discard unsaved edits?' }).getByRole('button', { name: 'Continue' }).click()
+  const lastLine = sheet.getByRole('button', { name: 'Edit text: Final notes', exact: true })
+  await expect(lastLine).toBeVisible()
+  await expect(below).toBeVisible()
+  const lastBox = (await lastLine.boundingBox())!
+  const exportedBelow = (await below.boundingBox())!
+  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(exportedBelow.y)
 })
 
 test('edits existing text by tapping a rotated page on mobile', async ({ browser, baseURL }) => {

@@ -11,6 +11,7 @@ import { normalizeRotation, pageSize, rotatedPoint } from './core/coordinates'
 import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Sources, type TextHit } from './core/pdf'
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
+import { fitSourceReplacement } from './core/textReplacement'
 import { photoBatchLimit, photoFileTypes } from './core/photoFiles'
 import { useEditor } from './core/store'
 import type { EditorLaunch } from './editorLaunch'
@@ -367,35 +368,14 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
   async function saveText(item: Item) {
     const target = pages.find(p => p.id === text?.page)
     if (!target || savingText.current) return
-    if (text?.quick && item === text.item) { closeDialog(); return }
+    const existing = target.items.some(i => i.id === item.id)
+    if (!existing && text?.quick && item === text.item) { closeDialog(); return }
     const token = Symbol()
     savingText.current = token
     try {
-      const existing = target.items.some(i => i.id === item.id)
-      if (item.baseline !== undefined && item.text) {
-        await loadItemFonts([item])
-        const { ctx } = makeCanvas(1, 1)
-        ctx.font = textStyle(item)
-        ctx.letterSpacing = `${item.letterSpacing ?? 0}px`
-        const width = Math.max(1, item.w - 4)
-        const measure = (line: string) => ctx.measureText(line).width
-        const lines = linesFor(item.text, width, measure)
-        if (lines.some(line => measure(line) > width)) throw new Error('A character is wider than the selected text area. Use Replace to select a wider area.')
-        const size = item.size ?? 16
-        const leading = size * (item.lineHeight ?? 1.25)
-        const descender = Math.max(size * .28, ctx.measureText(lines[lines.length - 1]).actualBoundingBoxDescent)
-        const height = item.baseline + descender + (lines.length - 1) * leading
-        if (height > item.h) {
-          const growth = rotatedPoint({ x: 0, y: height - item.h }, item.angle)
-          const bottom = [0, item.w].map(x => rotatedPoint({ x, y: height }, item.angle))
-          const crossesEdge = bottom.some(point =>
-            (growth.x < -.001 && item.x + point.x < 0) ||
-            (growth.x > .001 && item.x + point.x > target.w) ||
-            (growth.y < -.001 && item.y + point.y < 0) ||
-            (growth.y > .001 && item.y + point.y > target.h))
-          if (height > 20_000 || crossesEdge) throw new Error('The replacement runs past the page edge. Shorten the text or use Replace to select a wider area.')
-          item = { ...item, h: height }
-        }
+      const requestedSize = item.size
+      if (item.baseline !== undefined) {
+        item = await fitSourceReplacement(item, target, await textHits(await getProxy(target, sources)))
       } else if (!existing && item.kind !== 'comment' && item.original === undefined) {
         await loadItemFonts([item]).catch(() => {})
         const { ctx } = makeCanvas(1, 1); ctx.font = textStyle(item)
@@ -404,9 +384,11 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
         item = { ...item, y: Math.min(item.y, Math.max(0, target.h - height)), h: Math.min(target.h, height) }
       }
       if (savingText.current !== token || !useEditor.getState().sheet.pages.some(page => page.id === target.id)) return
+      if (existing && item === text?.item) { closeDialog(); return }
       if (existing) updateItems(target, [item])
       else addItems(target, [item])
       closeDialog()
+      if (requestedSize !== undefined && item.size !== undefined && item.size < requestedSize) showToast('Font size reduced to fit the available space.')
     } catch (error) {
       if (savingText.current === token) throw error
     } finally {
