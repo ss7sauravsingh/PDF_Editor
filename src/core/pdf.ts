@@ -66,6 +66,7 @@ export async function openPdfFiles(files: File[], existingBytes = 0) {
 }
 
 export function getProxy(page: Page, sources: Sources) {
+  if (page.layoutSource) return sources[page.layoutSource]?.doc.getPage(1)
   return page.source ? sources[page.source]?.doc.getPage(page.index + 1) : undefined
 }
 

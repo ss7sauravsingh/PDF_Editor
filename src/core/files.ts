@@ -40,7 +40,7 @@ export const validPreset = (p: unknown): p is Preset => isObject(p) && str(p.id)
 export const validAsset = (a: unknown): a is Asset => isObject(a) && str(a.id) && ['signature', 'stamp', 'image'].includes(String(a.kind)) && str(a.label) && str(a.name) && str(a.designation) && inlinePng(a.src) && num(a.w, 1, 20000) && num(a.h, 1, 20000) && num(a.opacity, 0, 1)
 
 export function saveProject(name: string, sources: Sources, sheet: Sheet, assets: Asset[]) {
-  const usedSources = new Set(sheet.pages.flatMap(page => page.source ? [page.source] : []))
+  const usedSources = new Set(sheet.pages.flatMap(page => [page.source, page.layoutSource]))
   const src = Object.values(sources).filter(source => usedSources.has(source.id)).map(source => ({ id: source.id, name: source.name, pdf: encodeBytes(source.bytes) }))
   const data = JSON.stringify({ type: 'mou-studio-project', version: 1, name, sources: src, sheet, assets })
   if (data.length > projectLimit) throw new Error('The editable project exceeds the 450 MB file limit.')
@@ -48,7 +48,7 @@ export function saveProject(name: string, sources: Sources, sheet: Sheet, assets
 }
 
 function validPage(page: unknown): page is Page {
-  return isObject(page) && str(page.id) && optional(page.source, str) && num(page.index, 0, 99999) && Number.isInteger(page.index) && num(page.w, 1, 20000) && num(page.h, 1, 20000) && [0, 90, 180, 270].includes(Number(page.rotation)) && typeof page.rotation === 'number' && optional(page.reviewed, isBool) && Array.isArray(page.items) && page.items.length <= 5000 && page.items.every(validItem) && unique(page.items)
+  return isObject(page) && str(page.id) && optional(page.source, str) && optional(page.layoutSource, v => str(v) && typeof page.source === 'string') && num(page.index, 0, 99999) && Number.isInteger(page.index) && num(page.w, 1, 20000) && num(page.h, 1, 20000) && [0, 90, 180, 270].includes(Number(page.rotation)) && typeof page.rotation === 'number' && optional(page.reviewed, isBool) && Array.isArray(page.items) && page.items.length <= 5000 && page.items.every(validItem) && unique(page.items)
 }
 
 export async function readProject(file: File) {
@@ -69,6 +69,10 @@ export async function readProject(file: File) {
     for (const page of pages) if (page.source) {
       const referenced = dimensions.get(page.source)?.[page.index]
       if (!referenced || referenced.w !== page.w || referenced.h !== page.h) throw new Error('The project references an invalid PDF page.')
+      if (page.layoutSource) {
+        const layout = dimensions.get(page.layoutSource)
+        if (layout?.length !== 1 || layout[0].w !== page.w || layout[0].h !== page.h) throw new Error('The project references an invalid page layout.')
+      }
     }
     return { name: data.name, sources, sheet: { pages, audit } as Sheet, assets: data.assets }
   } catch (error) {

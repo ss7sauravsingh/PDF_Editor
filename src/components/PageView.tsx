@@ -31,7 +31,7 @@ function PdfCanvas({ page, sources, scale, visible }: { page: Page; sources: Sou
       return render.promise.then(() => { if (valid) canvas.dataset.ready = 'true' })
     }).catch(() => { if (valid) setError(true) })
     return () => { valid = false; render?.cancel(); delete canvas.dataset.ready; canvas.width = canvas.height = 0 }
-  }, [page.source, page.index, page.rotation, page.w, page.h, sources, scale, visible])
+  }, [page.source, page.layoutSource, page.index, page.rotation, page.w, page.h, sources, scale, visible])
   return <><canvas ref={ref} className="pdf-canvas" />{error && <span className="render-error" role="alert">This PDF page could not be rendered.</span>}</>
 }
 
@@ -78,16 +78,17 @@ export function PageView(props: Props) {
   const selection = selectionBox(chosen)
   const drawable = visible && (page.items.length > 0 || !!shape)
   const canEditSource = visible && page.source && !placement && !props.sample && (tool === 'select' || tool === 'replace')
-  const hits = canEditSource && pageHits && pageHits.source === page.source && pageHits.index === page.index ? pageHits.hits : []
+  const layout = page.layoutSource ?? page.source
+  const hits = canEditSource && pageHits && pageHits.source === layout && pageHits.index === page.index ? pageHits.hits : []
 
   useEffect(() => {
     if (!canEditSource) { setPageHits(undefined); return }
     let current = true
     Promise.resolve(getProxy(page, sources)).then(textHits).then(hits => {
-      if (current) setPageHits({ source: page.source, index: page.index, hits })
+      if (current) setPageHits({ source: layout, index: page.index, hits })
     }).catch(() => {})
     return () => { current = false }
-  }, [page.source, page.index, sources, canEditSource])
+  }, [layout, page.index, sources, canEditSource])
   useEffect(() => {
     const refresh = () => setFontVersion(v => v + 1)
     document.fonts.addEventListener('loadingdone', refresh)

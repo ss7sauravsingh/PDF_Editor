@@ -79,7 +79,7 @@ test('wraps long source text replacements and exports the next lines at the orig
   expect(overflow.x).toBe(0)
   expect(overflow.y).toBeGreaterThan(0)
   await save.click()
-  await expect(dialog.getByRole('alert')).toContainText('would overlap the text below')
+  await expect(dialog.getByRole('alert')).toContainText('keep the original font size')
 
   await replace.fill('Review dates Hours listed')
   await replace.press('End')
@@ -109,7 +109,7 @@ test('wraps long source text replacements and exports the next lines at the orig
   expect(baselines[2]).toBeGreaterThan(baselines[1])
 })
 
-test('fits a multiline replacement above the source text below it in the editor and exported PDF', async ({ page }) => {
+test('moves the source text below a multiline replacement without reducing the font size', async ({ page }, info) => {
   await page.goto('./edit-pdf/')
   await upload(page, 1)
   const sheet = currentPage(page)
@@ -122,23 +122,61 @@ test('fits a multiline replacement above the source text below it in the editor 
   const edited = sheet.getByRole('button', { name: 'Edit replacement: Review dates Hours listed Final notes', exact: true })
   await expect(edited).toBeVisible()
   const editedBox = (await edited.boundingBox())!
-  expect(editedBox.y + editedBox.height).toBeLessThanOrEqual(belowBox.y)
-  const size = Number(await page.getByRole('spinbutton', { name: 'Font size', exact: true }).inputValue())
-  expect(size).toBeLessThan(20)
-  expect(size).toBeGreaterThanOrEqual(8)
+  const movedBox = (await below.boundingBox())!
+  expect(movedBox.y).toBeGreaterThan(belowBox.y)
+  expect(editedBox.y + editedBox.height).toBeLessThanOrEqual(movedBox.y)
+  await expect(page.getByRole('spinbutton', { name: 'Font size', exact: true })).toHaveValue('20')
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(edited).toHaveCount(0)
+  await expect.poll(async () => (await below.boundingBox())?.y).toBeCloseTo(belowBox.y)
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(edited).toBeVisible()
+  await expect.poll(async () => (await below.boundingBox())?.y).toBeCloseTo(movedBox.y)
+
+  await page.getByRole('button', { name: 'Save editable project' }).click()
+  const savedProject = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  const project = await savedProject
+  await page.getByLabel('Open project file', { exact: true }).setInputFiles({
+    name: 'Moved text.mouproject', mimeType: 'application/json', buffer: await readFile((await project.path())!),
+  })
+  await expect(page.getByText('Editable project opened.', { exact: true })).toBeVisible()
+  await expect(edited).toBeVisible()
+  await expect.poll(async () => (await below.boundingBox())?.y).toBeCloseTo(movedBox.y)
 
   await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('dialog', { name: 'Download PDF' }).getByRole('button', { name: 'Download PDF', exact: true }).click()
   const buffer = await readFile((await (await download).path())!)
   await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Fit above other text.pdf', mimeType: 'application/pdf', buffer })
-  await page.getByRole('dialog', { name: 'Discard unsaved edits?' }).getByRole('button', { name: 'Continue' }).click()
   const lastLine = sheet.getByRole('button', { name: 'Edit text: Final notes', exact: true })
   await expect(lastLine).toBeVisible()
   await expect(below).toBeVisible()
   const lastBox = (await lastLine.boundingBox())!
   const exportedBelow = (await below.boundingBox())!
-  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(exportedBelow.y)
+  expect(lastBox.y).toBeLessThan(exportedBelow.y)
+  expect(exportedBelow.y).toBeCloseTo(movedBox.y)
+  await expect(below).toHaveCount(1)
+  await page.screenshot({ path: info.outputPath('reflowed-pdf.png') })
+})
+
+test('keeps the replacement draft when the page graphics prevent automatic movement', async ({ page }) => {
+  await page.goto('./edit-pdf/')
+  const source = await PDFDocument.load(await fixture(1))
+  source.getPage(0).drawRectangle({ x: 60, y: 260, width: 250, height: 80, borderWidth: 1 })
+  await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({
+    name: 'Text in a bordered section.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await source.save()),
+  })
+  await currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit PDF text' })
+  const input = dialog.getByRole('textbox', { name: 'Replacement text' })
+  const text = 'Review dates\nHours listed\nFinal notes'
+  await input.fill(text)
+  await dialog.getByRole('button', { name: 'Save text', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('cannot move the text below')
+  await expect(input).toHaveValue(text)
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
 })
 
 test('edits existing text by tapping a rotated page on mobile', async ({ browser, baseURL }) => {

@@ -151,6 +151,10 @@ export async function exportPdf(sources: Sources, options: ExportOptions, prepar
       } finally { canvas.width = canvas.height = 0 }
     } else {
       const target = inPlace ? out.getPage(index) : out.addPage(copies[index] ?? [p.w, p.h])
+      if (p.layoutSource) {
+        const { applyPageTextLayout } = await import('./pdfTextFlow')
+        await applyPageTextLayout(target, sources[p.layoutSource])
+      }
       target.setRotation(degrees(p.rotation))
       const viewport = proxy?.getViewport({ scale: 1, rotation: 0 })
       const map: MapPoint = (x, y) => { const point = viewport?.convertToPdfPoint(x, y); return point ? { x: point[0], y: point[1] } : { x, y: p.h - y } }

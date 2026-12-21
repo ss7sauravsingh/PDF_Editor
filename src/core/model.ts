@@ -11,7 +11,7 @@ export type Item = Box & {
   lineHeight?: number; letterSpacing?: number; points?: Point[]; locked?: boolean;
   aspect?: boolean; group?: string; review?: boolean; stroke?: boolean;
 }
-export type Page = { id: string; source?: string; index: number; w: number; h: number; rotation: number; reviewed?: boolean; items: Item[] }
+export type Page = { id: string; source?: string; layoutSource?: string; index: number; w: number; h: number; rotation: number; reviewed?: boolean; items: Item[] }
 export type Audit = { id: string; label: string; done: boolean }
 export type Sheet = { pages: Page[]; audit: Audit[] }
 export type Asset = { id: string; kind: 'signature' | 'stamp' | 'image'; label: string; name: string; designation: string; src: string; w: number; h: number; opacity: number }

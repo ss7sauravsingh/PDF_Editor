@@ -8,10 +8,10 @@ import { PageView, Thumbnail } from './components/PageView'
 import { bounds, dateText, defaultShapeStyle, isShape, isText, itemAt, newSheet, uid, type Asset, type Box, type Item, type Page, type Point, type Preset, type ShapeKind, type ShapeStyle, type Tool } from './core/model'
 import { createShape } from './core/shapes'
 import { normalizeRotation, pageSize, rotatedPoint } from './core/coordinates'
-import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Sources, type TextHit } from './core/pdf'
+import { exportPdf, getProxy, openPdf, openPdfFiles, pdfByteLimit, textHits, type Source, type Sources, type TextHit } from './core/pdf'
 import { download, eraseDevice, loadDevice, readProject, saveDevice, saveProject } from './core/files'
 import { clearImages, linesFor, loadItemFonts, makeCanvas, processImage, textStyle } from './core/paint'
-import { fitSourceReplacement } from './core/textReplacement'
+import { fitSourceReplacement, moveItemsBelow } from './core/textReplacement'
 import { photoBatchLimit, photoFileTypes } from './core/photoFiles'
 import { useEditor } from './core/store'
 import type { EditorLaunch } from './editorLaunch'
@@ -28,7 +28,7 @@ const narrowLayout = '(max-width: 600px)'
 const pdfFileTypes = '.pdf,application/pdf'
 const percent = (n: number) => `${Math.round(n * 100)}%`
 const fileSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
-const sourceIds = (pages: Page[]) => new Set(pages.flatMap(page => page.source ? [page.source] : []))
+const sourceIds = (pages: Page[]) => new Set(pages.flatMap(p => [p.source, p.layoutSource].filter((id): id is string => Boolean(id))))
 function takeFiles(event: ChangeEvent<HTMLInputElement>) {
   const files = Array.from(event.currentTarget.files ?? [])
   event.currentTarget.value = ''
@@ -93,7 +93,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     if (!inactive.length) return
     const saved = new Set<string>()
     for (const step of [...editor.past, ...editor.future]) {
-      for (const page of step.pages) if (page.source) saved.add(page.source)
+      for (const id of sourceIds(step.pages)) saved.add(id)
     }
     const expired = inactive.filter(source => !saved.has(source.id))
     if (!expired.length) return
@@ -372,10 +372,24 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     if (!existing && text?.quick && item === text.item) { closeDialog(); return }
     const token = Symbol()
     savingText.current = token
+    let layout: Source | undefined
     try {
-      const requestedSize = item.size
+      let movedItems: Item[] | undefined
       if (item.baseline !== undefined) {
-        item = await fitSourceReplacement(item, target, await textHits(await getProxy(target, sources)))
+        const hits = await textHits(await getProxy(target, sources))
+        const result = await fitSourceReplacement(item, target, hits)
+        item = result.replacement
+        if (result.shift) {
+          const { cutoff, distance } = result.shift
+          movedItems = moveItemsBelow(target, item, result.shift)
+          if (hits.some(hit => hit.y + hit.baseline >= cutoff)) {
+            const original = target.source && sources[target.source]
+            if (!original || original.hasForm || original.signed) throw new Error('Choose an unsigned PDF page without form fields to move the source text.')
+            const source = target.layoutSource ? sources[target.layoutSource] : original
+            const { movePdfTextBelow } = await import('./core/pdfTextFlow')
+            layout = await movePdfTextBelow(source, target.layoutSource ? 0 : target.index, cutoff, distance, hits)
+          }
+        }
       } else if (!existing && item.kind !== 'comment' && item.original === undefined) {
         await loadItemFonts([item]).catch(() => {})
         const { ctx } = makeCanvas(1, 1); ctx.font = textStyle(item)
@@ -384,14 +398,26 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
         item = { ...item, y: Math.min(item.y, Math.max(0, target.h - height)), h: Math.min(target.h, height) }
       }
       if (savingText.current !== token || !useEditor.getState().sheet.pages.some(page => page.id === target.id)) return
-      if (existing && item === text?.item) { closeDialog(); return }
-      if (existing) updateItems(target, [item])
+      if (movedItems) {
+        const layoutSource = layout?.id ?? target.layoutSource
+        const items = existing ? movedItems : [...movedItems, item]
+        if (layout) {
+          const updated = layout
+          setSources(current => ({ ...current, [updated.id]: updated }))
+          layout = undefined
+        }
+        editor.editPage(target.id, p => ({ ...p, items, layoutSource }))
+        setEditor({ active: target.id, selected: [item.id], tool: 'select' })
+        if (!compact) showProperties()
+        dismissSearch()
+      } else if (existing && item !== text?.item) updateItems(target, [item])
+      else if (existing) { closeDialog(); return }
       else addItems(target, [item])
       closeDialog()
-      if (requestedSize !== undefined && item.size !== undefined && item.size < requestedSize) showToast('Font size reduced to fit the available space.')
     } catch (error) {
       if (savingText.current === token) throw error
     } finally {
+      void layout?.doc.loadingTask.destroy().catch(() => {})
       if (savingText.current === token) savingText.current = undefined
     }
   }
