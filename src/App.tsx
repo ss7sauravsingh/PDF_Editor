@@ -376,11 +376,26 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
         await loadItemFonts([item])
         const { ctx } = makeCanvas(1, 1)
         ctx.font = textStyle(item)
-        const width = ctx.measureText(item.text).width
+        ctx.letterSpacing = `${item.letterSpacing ?? 0}px`
+        const width = Math.max(1, item.w - 4)
+        const measure = (line: string) => ctx.measureText(line).width
+        const lines = linesFor(item.text, width, measure)
+        if (lines.some(line => measure(line) > width)) throw new Error('A character is wider than the selected text area. Use Replace to select a wider area.')
         const size = item.size ?? 16
-        const fitted = Math.min(size, size * Math.max(1, item.w - 4.5) / Math.max(1, width))
-        if (fitted < 1) throw new Error('Shorten the replacement text to fit the selected area.')
-        item = { ...item, size: fitted }
+        const leading = size * (item.lineHeight ?? 1.25)
+        const descender = Math.max(size * .28, ctx.measureText(lines[lines.length - 1]).actualBoundingBoxDescent)
+        const height = item.baseline + descender + (lines.length - 1) * leading
+        if (height > item.h) {
+          const growth = rotatedPoint({ x: 0, y: height - item.h }, item.angle)
+          const bottom = [0, item.w].map(x => rotatedPoint({ x, y: height }, item.angle))
+          const crossesEdge = bottom.some(point =>
+            (growth.x < -.001 && item.x + point.x < 0) ||
+            (growth.x > .001 && item.x + point.x > target.w) ||
+            (growth.y < -.001 && item.y + point.y < 0) ||
+            (growth.y > .001 && item.y + point.y > target.h))
+          if (height > 20_000 || crossesEdge) throw new Error('The replacement runs past the page edge. Shorten the text or use Replace to select a wider area.')
+          item = { ...item, h: height }
+        }
       } else if (!existing && item.kind !== 'comment' && item.original === undefined) {
         await loadItemFonts([item]).catch(() => {})
         const { ctx } = makeCanvas(1, 1); ctx.font = textStyle(item)
@@ -393,7 +408,7 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
       else addItems(target, [item])
       closeDialog()
     } catch (error) {
-      if (savingText.current === token) report(error)
+      if (savingText.current === token) throw error
     } finally {
       if (savingText.current === token) savingText.current = undefined
     }
@@ -644,8 +659,8 @@ export default function App({ launch }: { launch?: EditorLaunch }) {
     {(dialog === 'signature' || dialog === 'image') && <AssetLibrary key={dialog} initialKind={dialog} assets={assets} change={setAssets} close={closeDialog} canInsert={Boolean(page)} report={report} insert={asset => startPlacement([assetItem(asset, 0, 0)])} />}
     {formSource && <FormDialog key={formSource.id} source={formSource} close={closeDialog} apply={fillForm} />}
     {dialog === 'preset' && <PresetLibrary presets={presets} change={setPresets} selection={selection} assets={assets} canPlace={Boolean(page)} place={p => startPlacement(p.items)} close={closeDialog} report={report} />}
-    {dialog === 'text' && text && <TextDialog item={text.item} quick={text.quick} close={closeDialog} save={i => void saveText(i)} />}
-    {dialog === 'comment' && text && <CommentDialog initial={text.item.text ?? ''} close={closeDialog} save={value => void saveText({ ...text.item, text: value })} />}
+    {dialog === 'text' && text && <TextDialog item={text.item} quick={text.quick} close={closeDialog} save={saveText} />}
+    {dialog === 'comment' && text && <CommentDialog initial={text.item.text ?? ''} close={closeDialog} save={value => void saveText({ ...text.item, text: value }).catch(report)} />}
     {dialog === 'export' && <ExportDialog name={name} pages={pages} initial={exportRange} signed={signed} close={closeDialog} run={choice => void runExport(choice)} progress={progress} cancel={() => abortExport.current?.abort()} />}
     {dialog === 'apply' && page && selection.length > 0 && <ApplyDialog page={page} pages={pages} items={selection} close={closeDialog} apply={layouts => { addPageCopies(layouts); closeDialog(); showToast(`Applied copies to ${layouts.length} ${layouts.length === 1 ? 'page' : 'pages'}.`) }} />}
     {dialog === 'save-project' && <Modal title="Save editable project" close={closeDialog}><p className="warning">Project files can contain the original unredacted document and sensitive signature or stamp images. Store them securely.</p><div className="dialog-footer"><button className="secondary" onClick={closeDialog}>Cancel</button><button className="primary" onClick={projectSave}><Save size={16} /> Save project</button></div></Modal>}

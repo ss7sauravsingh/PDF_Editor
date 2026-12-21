@@ -36,7 +36,7 @@ test('edits existing text by clicking the PDF and exports the replacement', asyn
   const original = currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true })
   const editor = page.getByRole('dialog', { name: 'Edit PDF text' })
   const replace = editor.getByRole('textbox', { name: 'Replacement text' })
-  const edited = currentPage(page).getByRole('button', { name: 'Edit replacement: Updated agreement title' })
+  const edited = currentPage(page).getByRole('button', { name: 'Edit replacement: Final review' })
   await original.click()
   await expect(replace).toBeFocused()
   await expect(replace).toHaveValue('Contract review')
@@ -45,14 +45,14 @@ test('edits existing text by clicking the PDF and exports the replacement', asyn
 
   await original.focus()
   await original.press('Enter')
-  await replace.fill('Updated agreement title')
-  await replace.press('Enter')
+  await replace.fill('Final review')
+  await replace.press('ControlOrMeta+Enter')
   await expect(edited).toBeVisible()
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(edited).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await edited.click()
-  await expect(replace).toHaveValue('Updated agreement title')
+  await expect(replace).toHaveValue('Final review')
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
 
   await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
@@ -61,8 +61,52 @@ test('edits existing text by clicking the PDF and exports the replacement', asyn
   const exported = await readFile((await (await download).path())!)
   await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Edited.pdf', mimeType: 'application/pdf', buffer: exported })
   await page.getByRole('dialog', { name: 'Discard unsaved edits?' }).getByRole('button', { name: 'Continue' }).click()
-  await expect(currentPage(page).getByRole('button', { name: 'Edit text: Updated agreement title', exact: true })).toBeVisible()
+  await expect(currentPage(page).getByRole('button', { name: 'Edit text: Final review', exact: true })).toBeVisible()
   await expect(currentPage(page).getByRole('button', { name: 'Edit text: CONFIDENTIAL-REFERENCE-1', exact: true })).toBeVisible()
+})
+
+test('wraps long source text replacements and exports the next lines at the original font size', async ({ page }) => {
+  await page.goto('./edit-pdf/')
+  await upload(page, 1)
+  const original = currentPage(page).getByRole('button', { name: 'Edit text: Contract review', exact: true })
+  const originalBox = (await original.boundingBox())!
+  await original.click()
+  const dialog = page.getByRole('dialog', { name: 'Edit PDF text' })
+  const replace = dialog.getByRole('textbox', { name: 'Replacement text' })
+  const save = dialog.getByRole('button', { name: 'Save text' })
+  await replace.fill('Review dates Hours listed '.repeat(32))
+  const overflow = await replace.evaluate(el => ({ x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight }))
+  expect(overflow.x).toBe(0)
+  expect(overflow.y).toBeGreaterThan(0)
+  await save.click()
+  await expect(dialog.getByRole('alert')).toContainText('runs past the page edge')
+
+  await replace.fill('Review dates Hours listed')
+  await replace.press('End')
+  await replace.press('Enter')
+  await replace.pressSequentially('Final notes')
+  await expect(replace).toHaveValue('Review dates Hours listed\nFinal notes')
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+  const edited = currentPage(page).getByRole('button', { name: 'Edit replacement: Review dates Hours listed Final notes', exact: true })
+  const editedBox = (await edited.boundingBox())!
+  expect(editedBox.height).toBeGreaterThan(originalBox.height * 2)
+  await expect(page.getByRole('spinbutton', { name: 'Font size', exact: true })).toHaveValue('20')
+
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('dialog', { name: 'Download PDF' }).getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const buffer = await readFile((await (await download).path())!)
+  await page.getByLabel('Open PDF file', { exact: true }).setInputFiles({ name: 'Wrapped.pdf', mimeType: 'application/pdf', buffer })
+  await page.getByRole('dialog', { name: 'Discard unsaved edits?' }).getByRole('button', { name: 'Continue' }).click()
+  const baselines: number[] = []
+  for (const line of ['Review dates', 'Hours listed', 'Final notes']) {
+    const hit = currentPage(page).getByRole('button', { name: `Edit text: ${line}`, exact: true })
+    await expect(hit).toBeVisible()
+    baselines.push((await hit.boundingBox())!.y)
+  }
+  expect(baselines[1]).toBeGreaterThan(baselines[0])
+  expect(baselines[2]).toBeGreaterThan(baselines[1])
 })
 
 test('edits existing text by tapping a rotated page on mobile', async ({ browser, baseURL }) => {
